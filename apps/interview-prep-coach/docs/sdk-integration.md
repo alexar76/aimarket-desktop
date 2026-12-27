@@ -254,7 +254,7 @@ print('Success: ${result.success}');
 print('Output: ${result.output}');
 print('Price: \$${result.priceUsd}');
 print('Latency: ${result.latencyMs}ms');
-print('TEE verified: ${result.teeVerified}');
+print('Ran in an enclave: ${result.teeVerified}'); // false for every capability today
 ```
 
 ### Invocation with Federated Hub Routing
@@ -322,7 +322,7 @@ class InvokeResult {
   final double latencyMs;                 // Execution time
   final bool safetyBlocked;               // Blocked by safety gate?
   final String? safetyReason;             // Why it was blocked
-  final bool teeVerified;                 // TEE attestation verified?
+  final bool teeVerified;                 // Ran in an enclave? False today
   final TeeAttestation? teeAttestation;    // Attestation document
   final TeeReceipt? teeReceipt;            // Execution receipt
   final String? error;                     // Error message if failed
@@ -407,16 +407,23 @@ class Settlement {
 
 ---
 
-## 5. TEE Attestation Verification
+## 5. Enclave attestation
+
+> **No enclave is in use today.** No capability on the AI Market hubs runs in a trusted execution environment. A call
+> returns no attestation, `teeVerified` is false, and whoever runs the hub or the capability can read what you send.
+> The hub signs a receipt for each call (`receipt_binding`: digests of the input and of the answer). It proves what was
+> answered, not where it ran.
+
+The SDK checks below are for a provider that publishes an enclave key. They refuse everything until the app is given that
+key (`enclavePublicKeys`) and the expected code hash (`trustCodeHash`).
 
 ### Pre-Invocation Attestation Check
 
-Before sending data to a capability, verify it runs in a TEE:
+For a provider that publishes an enclave key:
 
 ```dart
-// First, get the attestation from the capability manifest
-// (In production, fetched as part of discovery or via a manifest endpoint)
-final TeeAttestation attestation = capability.teeAttestation; // fetched separately
+// The provider gives you its attestation; the hubs do not publish one.
+final TeeAttestation attestation = attestationFromProvider;
 
 // Register the expected code hash
 agent.trustCodeHash(
@@ -431,13 +438,12 @@ final isVerified = agent.verifyTeeAttestation(
 );
 
 if (!isVerified) {
-  print('WARNING: TEE attestation verification FAILED.');
-  print('The capability may not be running in a secure enclave.');
+  print('Attestation refused: nothing shows that this runs in an enclave.');
   // Optionally abort the invocation
   return;
 }
 
-print('TEE attestation verified:');
+print('Attestation accepted:');
 print('  Platform: ${attestation.platform}');
 print('  Enclave ID: ${attestation.enclaveId}');
 print('  Code hash: ${attestation.codeHash}');
@@ -447,7 +453,7 @@ print('  Not expired: ${!attestation.isExpired}');
 
 ### Post-Invocation Receipt Verification
 
-After receiving output, verify it was produced in the TEE:
+After receiving output from such a provider:
 
 ```dart
 final result = await agent.invoke(
@@ -464,13 +470,14 @@ if (result.teeReceipt != null) {
     result.teeReceipt!,
     inputJson,
     outputJson,
+    result.teeAttestation!,
+    capabilityId,
   );
 
   if (!receiptVerified) {
-    print('WARNING: TEE receipt verification FAILED!');
-    print('The output may not have been produced in the attested enclave.');
+    print('Receipt refused: the attested enclave did not sign this input and output.');
   } else {
-    print('TEE receipt verified. Output was produced in secure enclave.');
+    print('Receipt accepted: the attested enclave signed this input and output.');
     print('  Receipt ID: ${result.teeReceipt!.receiptId}');
     print('  Input hash: ${result.teeReceipt!.inputHash}');
     print('  Output hash: ${result.teeReceipt!.outputHash}');
@@ -512,7 +519,7 @@ Future<bool> fullTrustVerification({
 
   // Phase 3: Post-check receipt
   if (result.teeReceipt == null) {
-    print('Phase 3 FAILED: No TEE receipt returned');
+    print('Phase 3 FAILED: No enclave receipt returned');
     return false;
   }
 
@@ -520,6 +527,8 @@ Future<bool> fullTrustVerification({
     result.teeReceipt!,
     json.encode(input),
     json.encode(result.output),
+    result.teeAttestation!,
+    capabilityId,
   );
 
   if (!receiptVerified) {
@@ -586,7 +595,6 @@ Future<BillOfMaterials> prepareForInterview({
         print('  Got ${questions.length} questions');
         print('  Cost: \$${result.priceUsd}');
         print('  Latency: ${result.latencyMs}ms');
-        print('  TEE verified: ${result.teeVerified}');
       } else {
         print('  FAILED: ${result.error}');
       }
@@ -629,7 +637,6 @@ Total spent: $1.50
   Got 15 questions
   Cost: $0.10
   Latency: 230ms
-  TEE verified: true
 
 --- Settlement ---
   Spent: $0.10
@@ -750,8 +757,9 @@ class MarketplaceService {
     return _agent.verifyTeeAttestation(attestation, capabilityId);
   }
 
-  bool verifyReceipt(TeeReceipt receipt, String input, String output) {
-    return _agent.verifyTeeReceipt(receipt, input, output);
+  bool verifyReceipt(TeeReceipt receipt, String input, String output,
+      TeeAttestation attestation, String capabilityId) {
+    return _agent.verifyTeeReceipt(receipt, input, output, attestation, capabilityId);
   }
 
   // ── Privacy ─────────────────────────────────────────────
@@ -789,11 +797,10 @@ class MarketplaceService {
 - **Check balance before invoking**. If balance drops below a threshold, close and reopen.
 - **Always close channels** when done. Unused balance is refunded.
 
-### TEE Verification
+### Personal data
 
-- **Always verify attestations** before sending personal data (e.g., company names, experience details).
-- **Always verify receipts** after receiving outputs that influence decisions (e.g., question quality).
-- **Register trusted code hashes** for frequently-used capabilities.
+- **Assume the hub and the seller read every input.** No capability runs in an enclave today.
+- **Leave out** names, employers and contact details that the question does not need.
 
 ### Error Handling
 
@@ -804,5 +811,4 @@ class MarketplaceService {
 ### Privacy
 
 - **Strip PII client-side** before invoking any capability. Do not rely on the hub or seller to do this.
-- **Use TEE-verified capabilities** for sensitive queries (e.g., company-specific questions).
 - **Encrypt local data** (wallet keys, practice history) using platform keychains.

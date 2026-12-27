@@ -35,7 +35,7 @@ Screenshots are captured during QA sign-off. Replace placeholders in `assets/scr
 Interview Prep Coach is a Tier 1 product that transforms interview preparation from static, stale content to a dynamic marketplace where:
 
 - **Buy side**: Discover and purchase interview question banks tagged by company (e.g., `company:google`, `role:swe`), behavioral pattern packs, and real-time interview signals that update in days, not months.
-- **Sell side**: Submit anonymized "question -> answer -> offer/reject" trajectories to earn marketplace credits. Your identity is never shared — only aggregated, sanitized patterns.
+- **Sell side (planned)**: Submit "question -> answer -> offer/reject" trajectories to earn marketplace credits. No screen sends one yet.
 - **Practice**: AI-powered mock interviews that use purchased question banks, complete with real-time feedback and progress tracking.
 
 ### Freshness
@@ -44,14 +44,9 @@ Glassdoor and LeetCode discussion boards are months stale. The AI Market protoco
 
 ### Privacy: Your Answers Never Leave Your Device
 
-Interview answers are processed **entirely on-device**. When you sell a trajectory, the PII is stripped before anything leaves your machine:
+Practice answers are kept on your device. To get questions, the app sends the hub the company and the role you chose, and nothing you wrote.
 
-- Candidate name, email, phone, LinkedIn URL removed.
-- Company name hashed to a one-way identifier.
-- Location reduced to broad region (US-West, EU-Central, APAC-South).
-- Interviewer names discarded.
-
-Only the question text, anonymized answer summary, and outcome are submitted. See `lib/src/services/marketplace_service.dart` for the client-side PII stripping implementation.
+Selling a trajectory is planned, and no screen sends one yet. The code prepared for it (`stripPii` in `lib/src/services/marketplace_service.dart`) removes the fields with the name, email, phone, LinkedIn URL and interviewer, replaces the company with a digest and the place with a region. It does not search the text of an answer for names, so the screen will have to show that text before it is sent.
 
 ---
 
@@ -61,13 +56,9 @@ Only the question text, anonymized answer summary, and outcome are submitted. Se
 |---|---|---|
 | ![Prep Dashboard](assets/screenshots/prep-dashboard.png) | ![Marketplace](assets/screenshots/marketplace-browse.png) | ![Mock Interview](assets/screenshots/mock-interview.png) |
 
-| Question Practice | Signal Feed | Wallet |
-|---|---|---|
-| ![Practice](assets/screenshots/question-practice.png) | ![Signals](assets/screenshots/signal-feed.png) | ![Wallet](assets/screenshots/wallet-details.png) |
-
-| Trajectory Submission | TEE Attestation | Bill of Materials |
-|---|---|---|
-| ![Submit](assets/screenshots/submit-trajectory.png) | ![TEE](assets/screenshots/tee-attestation.png) | ![BOM](assets/screenshots/bom-receipt.png) |
+| Wallet |
+|---|
+| ![Wallet](assets/screenshots/wallet-details.png) |
 
 Full gallery: **[assets/screenshots/](assets/screenshots/)**
 
@@ -121,12 +112,10 @@ final result = await agent.invoke(
     'difficulty': 'medium',
   },
   channelId: channel.id,
-  verifyTee: true,  // verify TEE attestation before sending
 );
 
 print('Questions: ${result.output}');
 print('Cost: \$${result.priceUsd}');
-print('TEE verified: ${result.teeVerified}');
 ```
 
 ### 4. Settle: Close Channel and Get Refund
@@ -137,14 +126,22 @@ print('Spent: \$${settlement.totalSpentUsd}');
 print('Refunded: \$${settlement.refundUsd}');
 ```
 
-### 5. Verify: TEE Attestation
+### 5. Verify: enclave attestation
+
+> **No enclave is in use today.** No capability on the AI Market hubs runs in a trusted execution environment. A call
+> returns no attestation, `teeVerified` is false, and whoever runs the hub or the capability can read what you send.
+> The hub signs a receipt for each call (`receipt_binding`: digests of the input and of the answer). It proves what was
+> answered, not where it ran.
+
+The SDK checks below are for a provider that publishes an enclave key. They refuse everything until the app is given that
+key (`enclavePublicKeys`) and the expected code hash (`trustCodeHash`).
 
 ```dart
-// Verify attestation before sending data
+// Before sending data
 final verified = agent.verifyTeeAttestation(attestation, 'google-swe-q3-2026');
 
-// Verify receipt after receiving output
-final receiptVerified = agent.verifyTeeReceipt(receipt, sentInput, receivedOutput);
+// After receiving the output
+final receiptVerified = agent.verifyTeeReceipt(receipt, sentInput, receivedOutput, attestation, capabilityId);
 ```
 
 ### Full Cycle with Bill of Materials
@@ -177,9 +174,9 @@ Capabilities are discovered via the marketplace's intent-based search, which mat
 
 ---
 
-## Sell Side: What You Can Earn
+## Sell Side: What You Could Earn (planned)
 
-Submit anonymized interview trajectories to earn marketplace credits:
+Not built yet. The idea is to submit interview trajectories for marketplace credits:
 
 | Data Type | Typical Payout | Requirements |
 |---|---|---|
@@ -188,7 +185,7 @@ Submit anonymized interview trajectories to earn marketplace credits:
 | Full trajectory | $0.10-$0.25 | Question + answer + outcome (offer/rejection) |
 | Verified trajectory | $0.50 | Full trajectory + offer letter verification (redacted) |
 
-Payouts are in USDC on Base chain, deposited directly to your marketplace wallet.
+Payouts would be in USDC on Base, to your marketplace wallet.
 
 ---
 
@@ -307,7 +304,7 @@ interview-prep-coach/
 
 | Document | Description |
 |---|---|
-| [docs/architecture.md](docs/architecture.md) | App architecture, 5-phase marketplace cycle, TEE verification |
+| [docs/architecture.md](docs/architecture.md) | App architecture, 5-phase marketplace cycle, who can read a request |
 | [docs/user-cases.md](docs/user-cases.md) | Three detailed user cases (job seeker, career coach, HR platform) |
 | [docs/sdk-integration.md](docs/sdk-integration.md) | Concrete Dart code examples for SDK integration |
 | [assets/screenshots/README.md](assets/screenshots/README.md) | Screenshot gallery description and guidelines |

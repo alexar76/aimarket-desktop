@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
@@ -95,13 +96,7 @@ class AicomLocalizedAppState extends State<AicomLocalizedApp> {
   }
 
   void openSettingsSheet(BuildContext context) {
-    AicomCoreLocalizations? core;
-    try {
-      core = AicomCoreLocalizations.of(context);
-    } catch (_) {
-      core = lookupAicomCoreLocalizations(_locale.activeFlutterLocale);
-    }
-    final c = core!;
+    final c = AicomCoreLocalizations.of(context);
 
     showModalBottomSheet<void>(
       context: context,
@@ -134,7 +129,7 @@ class AicomLocalizedAppState extends State<AicomLocalizedApp> {
                       .where((l) => !AicomLocale.values.any((b) => b.code == l.languageCode))
                       .map(
                         (l) => ListTile(
-                          title: Text('Pack: ${l.languageCode}'),
+                          title: Text(l.languageCode),
                           trailing: locale.activeLocaleCode == l.languageCode
                               ? const Icon(Icons.check)
                               : null,
@@ -188,7 +183,7 @@ class AicomLocalizedAppState extends State<AicomLocalizedApp> {
         listenable: _locale,
         builder: (context, _) {
           return _SettingsScope(
-            openSettings: () => openSettingsSheet(context),
+            openSettings: openSettingsSheet,
             child: widget.builder(context, _locale),
           );
         },
@@ -200,9 +195,10 @@ class AicomLocalizedAppState extends State<AicomLocalizedApp> {
 class _SettingsScope extends InheritedWidget {
   const _SettingsScope({required this.openSettings, required super.child});
 
-  final VoidCallback openSettings;
+  /// Takes the context of the button: the sheet needs the Navigator, and that is inside MaterialApp.
+  final void Function(BuildContext context) openSettings;
 
-  static VoidCallback of(BuildContext context) {
+  static void Function(BuildContext context) of(BuildContext context) {
     return context.dependOnInheritedWidgetOfExactType<_SettingsScope>()!.openSettings;
   }
 
@@ -219,15 +215,32 @@ class AicomSettingsButton extends StatelessWidget {
     return IconButton(
       icon: const Icon(Icons.settings_outlined),
       tooltip: context.t('settings'),
-      onPressed: _SettingsScope.of(context),
+      onPressed: () => _SettingsScope.of(context)(context),
     );
   }
+}
+
+AicomCoreLocalizations _coreFor(Locale locale) => lookupAicomCoreLocalizations(
+    AicomCoreLocalizations.delegate.isSupported(locale) ? locale : AicomLocale.en.flutterLocale);
+
+/// A language pack may bring a language the shared widgets do not have: they stay in English then.
+class _CoreLocalizationsDelegate extends LocalizationsDelegate<AicomCoreLocalizations> {
+  const _CoreLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AicomCoreLocalizations> load(Locale locale) => SynchronousFuture(_coreFor(locale));
+
+  @override
+  bool shouldReload(_CoreLocalizationsDelegate old) => false;
 }
 
 /// MaterialApp helpers — pass to each SKU root widget.
 abstract final class AicomLocalization {
   static List<LocalizationsDelegate<dynamic>> get delegates => const [
-        AicomCoreLocalizations.delegate,
+        _CoreLocalizationsDelegate(),
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,

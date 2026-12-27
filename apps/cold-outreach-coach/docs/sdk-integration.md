@@ -29,7 +29,7 @@ final AimarketAgent agent = AimarketAgent(
   affiliate: 'cold-outreach-coach-v1',
 );
 
-// Optional: trust specific code hashes for TEE verification
+// Only for a provider that runs in an enclave (none does today): the code hash you expect
 agent.trustCodeHash(
   'deliverability-rules-2026-q2',
   'sha256:a1b2c3d4e5f6...',
@@ -61,7 +61,7 @@ Future<List<PlanStep>> discoverDeliverabilityRules() async {
         '(\$${step.capability.pricePerCallUsd}/call, '
         'relevance: ${step.relevanceScore.toStringAsFixed(2)})');
     print('  ${step.capability.description}');
-    print('  TEE verified: ${step.capability.trustScore}');
+    print('  Trust score: ${step.capability.trustScore}');
   }
 
   return plan;
@@ -176,7 +176,6 @@ Future<void> checkEmailDeliverability({
     print('✅ Result: ${result.output}');
     print('💵 Cost: \$${result.priceUsd}');
     print('⏱ Latency: ${result.latencyMs.toStringAsFixed(0)}ms');
-    print('🔒 TEE verified: ${result.teeVerified}');
 
     // ── Phase 4: Settle ─────────────────────────────────────────
     print('🧾 Settling channel...');
@@ -193,76 +192,30 @@ Future<void> checkEmailDeliverability({
 
 ---
 
-## 5. TEE Verification (Phase 5)
+## 5. Enclave attestation (Phase 5)
 
-### Pre-invoke verification
+> **No enclave is in use today.** No capability on the AI Market hubs runs in a trusted execution environment. A call
+> returns no attestation, `teeVerified` is false, and whoever runs the hub or the capability can read what you send.
+> The hub signs a receipt for each call (`receipt_binding`: digests of the input and of the answer). It proves what was
+> answered, not where it ran.
 
-```dart
-/// Before sending data to an untrusted capability, verify its TEE attestation.
-///
-/// This ensures the capability runs the expected code in a known enclave.
-bool verifyCapabilityBeforeUse(AimarketAgent agent, PlanStep step) {
-  // In a real integration, the manifest is fetched alongside the capability.
-  // For illustration, we construct one from the capability metadata.
-  final attestation = TeeAttestation(
-    platform: 'aws_nitro',
-    enclaveId: 'eni-abc123',
-    codeHash: 'sha256:a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6',
-    pcrValues: {'pcr0': 'expected_pcr0_value'},
-    instanceId: 'i-0abcd1234efgh5678',
-    region: 'us-east-1',
-    timestamp: DateTime.now().toUtc().toIso8601String(),
-    ttlS: 300,
-    signature: 'pending',  // verified by hub
-  );
-
-  final verified = agent.verifyTeeAttestation(
-    attestation,
-    step.capability.id,
-  );
-
-  if (!verified) {
-    print('WARNING: TEE attestation verification failed for '
-        '${step.capability.name}');
-    return false;
-  }
-
-  print('TEE attestation valid for ${step.capability.name}');
-  return true;
-}
-```
-
-### Post-invoke receipt verification
+The SDK checks below are for a provider that publishes an enclave key. They refuse everything until the app is given that
+key (`enclavePublicKeys`) and the expected code hash (`trustCodeHash`).
 
 ```dart
-/// After receiving a result, verify the TEE receipt.
-///
-/// This proves the output was generated inside the attested enclave
-/// using the exact input you sent.
-bool verifyExecutionReceipt(
+/// True when the provider's enclave signed exactly this input and this output. Today there is nothing to check.
+bool ranInAnEnclave(
   AimarketAgent agent,
   InvokeResult result,
+  String capabilityId,
   String sentInput,
   String receivedOutput,
 ) {
-  if (result.teeReceipt == null) {
-    print('No TEE receipt provided — execution may not be verifiable');
-    return false;
-  }
-
-  final valid = agent.verifyTeeReceipt(
-    result.teeReceipt!,
-    sentInput,
-    receivedOutput,
-  );
-
-  if (!valid) {
-    print('TEE receipt verification FAILED — output may have been tampered');
-    return false;
-  }
-
-  print('TEE receipt valid — output was generated in attested enclave');
-  return true;
+  final attestation = result.teeAttestation;
+  final receipt = result.teeReceipt;
+  if (attestation == null || receipt == null) return false;
+  return agent.verifyTeeAttestation(attestation, capabilityId) &&
+      agent.verifyTeeReceipt(receipt, sentInput, receivedOutput, attestation, capabilityId);
 }
 ```
 
@@ -445,7 +398,7 @@ class DeliverabilityReport {
 | `AimarketException: Payment channels not available` | 404 | Hub doesn't support channels | Use a different hub or runOnce() which handles it |
 | `AimarketException: Payment required` | 402 | Channel depleted | Open a new channel with larger deposit |
 | `InvokeResult.safetyBlocked == true` | 403 | Input triggered safety gate | Review input fields; remove any PII |
-| `InvokeResult.teeVerified == false` | 200 | TEE not verified | Check attestation; verify receipt manually |
+| `InvokeResult.teeVerified == false` | 200 | The usual answer: the capability does not run in an enclave | Nothing to fix; send no more than the call needs |
 
 ---
 
@@ -521,4 +474,4 @@ For the complete SDK reference, see the [aimarket_agent Dart SDK source](https:/
 | `src/agent.dart` | `AimarketAgent` class — 5-phase cycle |
 | `src/models.dart` | Data models: `Capability`, `Channel`, `InvokeResult`, `PlanStep`, `Settlement`, `BillOfMaterials`, `TeeAttestation`, `TeeReceipt` |
 | `src/signer.dart` | `MarketSigner` — Ed25519 message signing |
-| `src/tee_verifier.dart` | `TeeVerifier` — TEE attestation and receipt verification |
+| `src/tee_verifier.dart` | `TeeVerifier` — checks enclave attestations and receipts, for providers that publish a key |

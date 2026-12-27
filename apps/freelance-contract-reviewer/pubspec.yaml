@@ -1,7 +1,7 @@
 name: freelance_contract_reviewer
-description: "Desktop contract reviewer for freelancers. Local parsing, marketplace clause libraries via AI Market Protocol v2, TEE-verified evaluation."
+description: "Desktop contract reviewer for freelancers. Reads the contract on your computer, hides names and amounts, and sends only the clauses you approve."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.2.0
@@ -23,6 +23,9 @@ dependencies:
   url_launcher: ^6.3.1
   flutter_secure_storage: ^9.2.4
   sqflite: ^2.4.2
+  # Reading .docx on the device: a zip with XML inside.
+  archive: ^4.0.9
+  xml: ^6.6.1
   aimarket_agent:
     path: ../../aimarket-sdks/dart
 

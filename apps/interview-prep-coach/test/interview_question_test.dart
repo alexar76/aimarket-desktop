@@ -104,7 +104,10 @@ void main() {
       expect(payload['answer_summary'], isNotNull);
       expect(payload['outcome'], 'offer');
       expect(payload['interview_week'], '2026-W21');
-      // Company is not in the marketplace payload (PII stripped)
+      String week(DateTime day) => InterviewTrajectory(question: '', answerSummary: '', outcome: '', company: '', interviewDate: day)
+          .toMarketplacePayload()['interview_week'] as String;
+      expect(week(DateTime(2027, 1, 1)), '2026-W53');
+      expect(week(DateTime(2024, 12, 30)), '2025-W01');
       expect(payload.containsKey('company'), false);
     });
   });

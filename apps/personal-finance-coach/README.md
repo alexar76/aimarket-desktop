@@ -68,7 +68,6 @@ Tax rules decay yearly. No single SaaS covers all jurisdictions well. Marketplac
 - **SQLite** for local data (via `sqflite_common_ffi`)
 - **aimarket_agent** Dart SDK for marketplace integration
 - **csv** parser for bank statements
-- **zk-proof** verification via TEE plugin
 
 ## Integration Example
 

@@ -133,18 +133,21 @@ class InterviewTrajectory {
     required this.interviewDate,
   });
 
-  /// Prepare the trajectory for marketplace submission (PII stripped).
+  /// Leaves out the company, and gives the week instead of the day. The question and the summary are free text and go
+  /// as they are written.
   Map<String, dynamic> toMarketplacePayload() => {
         'question': question,
         'answer_summary': answerSummary,
         'outcome': outcome,
         'difficulty': difficulty,
         'tags': tags,
-        'interview_week': '${interviewDate.year}-W${_isoWeek(interviewDate)}',
+        'interview_week': _isoWeek(interviewDate),
       };
 
-  static int _isoWeek(DateTime date) {
-    final dayOfYear = date.difference(DateTime(date.year, 1, 1)).inDays;
-    return ((dayOfYear - date.weekday + 10) / 7).floor();
+  /// ISO 8601: a week belongs to the year of its Thursday.
+  static String _isoWeek(DateTime date) {
+    final thursday = DateTime.utc(date.year, date.month, date.day + 4 - date.weekday);
+    final week = thursday.difference(DateTime.utc(thursday.year)).inDays ~/ 7 + 1;
+    return '${thursday.year}-W${'$week'.padLeft(2, '0')}';
   }
 }

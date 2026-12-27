@@ -213,7 +213,7 @@ dependencies:
     path: ../aimarket-sdks/dart
 ```
 
-The `aimarket_agent` package provides the full protocol cycle: discovery, channel management, invocation with payment, and TEE verification.
+The `aimarket_agent` package provides the full protocol cycle: discovery, channel management, invocation with payment, and settlement.
 
 ---
 
@@ -264,5 +264,5 @@ The `aimarket_agent` package provides the full protocol cycle: discovery, channe
 
 - **Telemetry is aggregated only.** No individual user search histories are exposed — only counts and normalized scores.
 - **Wallet keys** are stored in the platform keychain (not in plaintext).
-- **TEE verification** ensures published gap insights were computed inside a trusted enclave, providing integrity guarantees to buyers.
+- **Published gap insights are the publisher's own computation.** The hub signs what was sent and answered; nothing runs in an enclave today, so a buyer cannot check how the insight was computed.
 - **Rate limiting** prevents bulk scraping of gap insights.

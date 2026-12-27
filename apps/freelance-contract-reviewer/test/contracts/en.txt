@@ -1,0 +1,22 @@
+FREELANCE SERVICES AGREEMENT
+
+This Freelance Services Agreement (the "Agreement") is entered into as of March 14, 2026 between Northwind Labs Inc., a Delaware corporation with offices at 482 Castro Street, Suite 210, Mountain View, CA 94041 ("Client"), and Marisol Okafor-Reyes, an individual residing at 17 Birch Lane, Portland, OR 97201 ("Contractor").
+
+1. Scope of Work. The Contractor will redesign the checkout of Northwind's website and deliver source files in Figma.
+2. Payment Terms. Client shall pay a total fee of $8,000 (eight thousand US dollars), of which USD 2,400 is due on signing and 5600 within 30 days of the invoice. A late fee of 1.5% per month applies. Payments go to IBAN DE89 3704 0044 0532 0130 00.
+3. Intellectual Property. All work product transfers to Northwind Labs upon payment. Okafor-Reyes retains no portfolio rights.
+4. Non-Compete. For 12 months after termination, Contractor shall not work for any competitor of Northwind Labs, Inc., including Contoso or Fabrikam Ltd, anywhere in the United States.
+5. Confidentiality. Contractor shall not disclose the project "Bluebird" to anyone.
+6. Governing Law. This Agreement is governed by the laws of the State of California, under Civil Code § 3426 and Section 1542.
+7. Notices. Notices go to legal@northwindlabs.example or +1 (415) 555-0137, attention Dr. Henrik Vasquez. Mr. Vasquez answers within 5 days.
+
+IN WITNESS WHEREOF, the parties have executed this Agreement on 03/14/2026.
+
+Client: Northwind Labs Inc.
+By: Henrik Vasquez
+Title: Chief Operating Officer
+EIN: 12-3456789
+
+Contractor: Marisol Okafor-Reyes
+Signature: /s/ Marisol O. Reyes
+SSN 078-05-1120

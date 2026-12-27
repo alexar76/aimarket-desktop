@@ -175,8 +175,7 @@ No external state management library is required — the app is small enough tha
 ## Security & Trust
 
 1. **Signed requests** — Every API call is signed with the user's wallet key
-2. **TEE verification** — Capability execution can be TEE-verified via the SDK's
-   `teeVerifier`; reputation events from TEE-executed capabilities carry an
-   `execution_proof` field
+2. **Receipts** — The hub signs a receipt for each call. No capability runs in an
+   enclave today, so a review is backed by the purchase, not by proof of execution
 3. **Purchase proof** — Reviews are linked to on-chain purchase transactions,
    preventing review fraud

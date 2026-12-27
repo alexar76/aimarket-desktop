@@ -314,7 +314,7 @@ Pipelines are serialized as JSON for storage, sharing, and marketplace distribut
 Capabilities have diverse input/output schemas. A DAG captures complex branching, parallel execution, and fan-out/fan-in patterns that sequential steps cannot.
 
 ### Why a local execution engine instead of server-side?
-User data (LinkedIn profiles, emails, CRM data) never leaves the desktop app except through attested TEE capabilities. Privacy-first architecture.
+The order of steps, credentials and intermediate results stay on the desktop. What a node sends to a capability leaves it: the hub and that capability's provider can read it, so send the fields the step needs and no more.
 
 ### Why pre-funded channels instead of per-call payment?
 Pipeline execution involves multiple rapid invocations. A single pre-funded channel avoids per-call transaction overhead and enables sub-second switching between capabilities.

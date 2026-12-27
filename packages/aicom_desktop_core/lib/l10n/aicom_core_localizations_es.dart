@@ -10,7 +10,7 @@ class AicomCoreLocalizationsEs extends AicomCoreLocalizations {
 
   @override
   String get connectWallet =>
-      'Conecta la billetera para usar AI Market Protocol';
+      'Conecta la cartera (wallet) para usar AI Market Protocol';
 
   @override
   String get connect => 'Conectar';

@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-gold.svg)](LICENSE)
 
-**Flutter desktop app** for TikTok, YouTube, Instagram, and X/Twitter algorithm optimization. Buys weekly-updated algorithm signals by platform, trend windows, and optimal posting times by niche. Sells verified hook/structure conversion data backed by TEE-proven metrics.
+**Flutter desktop app** for TikTok, YouTube, Instagram, and X/Twitter algorithm optimization. Buys weekly-updated algorithm signals by platform, trend windows, and optimal posting times by niche. Sells your own hook and structure conversion data.
 
 ## The Problem
 
@@ -19,7 +19,7 @@ A TikTok creator's optimal posting window shifts overnight. YouTube's recommenda
 Instead of a centralized team maintaining a stale database of "best practices," the Creator Algorithm Coach sources algorithm signals from a decentralized marketplace where:
 
 - **Specialists per platform** feed real-time capability data
-- **TEE attestation** proves metrics are genuine — no faking engagement data
+- **Metrics are the seller's own report** — nothing proves them; the provider's record on the hub is what you can check
 - **Tier 3 decay** means data refreshes weekly (fastest decay tier, ideal for short-form creators)
 - **You buy what you need** — per-platform, per-niche, per-signal
 
@@ -45,8 +45,8 @@ Capture: `python3 ../../scripts/capture_desktop_screenshots.py creator-algorithm
 
 - **Dashboard** — Active platform selector, niche input, algorithm freshness indicator, recent signals preview, marketplace connection status
 - **Discover** — Browse and purchase algorithm signal capabilities from the AI Market: optimal posting times, trend windows, hook/structure benchmarks, algorithm shift detector
-- **Publish & Sell** — Upload your own verified creator metrics and earn when other creators buy them
-- **Insights** — Algorithm shift timeline across platforms, signal purchase history with TEE verification receipts
+- **Publish & Sell** — Upload your own creator metrics and earn when other creators buy them
+- **Insights** — Algorithm shift timeline across platforms, signal purchase history with the hub's receipts
 - **Settings** — Wallet connection, platform preferences, weekly budget, Tier 3 data decay configuration
 
 ## Data Tier: Tier 3 (Fastest Decay)
@@ -67,7 +67,7 @@ Tier 3 data decays fastest because algorithm signals have the shortest shelf lif
 │  ├───────────────────────┤  │
 │  │  Market SDK (Dart)     │  │  aimarket_agent package
 │  ├───────────────────────┤  │
-│  │  TEE Verifier          │  │  Client-side attestation check
+│  │  Receipts              │  │  Signed by the hub, one per call
 │  └───────────────────────┘  │
 └──────────┬──────────────────┘
            │ HTTPS / Signed
@@ -78,8 +78,6 @@ Tier 3 data decays fastest because algorithm signals have the shortest shelf lif
 │  │  Capability Registry   │  │  Discover + Invoke
 │  ├───────────────────────┤  │
 │  │  Payment Channels      │  │  Pre-funded, per-session
-│  ├───────────────────────┤  │
-│  │  TEE Attestation       │  │  AWS Nitro / Intel TDX
 │  └───────────────────────┘  │
 └──────────┬──────────────────┘
            │
@@ -153,7 +151,7 @@ final result = await agent.invoke(
 await agent.closeChannel(channel.id);
 ```
 
-### Sell Verified Metrics
+### Sell Metrics
 
 ```dart
 final result = await agent.invoke(
@@ -168,19 +166,17 @@ final result = await agent.invoke(
       'hook_ctr': 0.68,
       'optimal_posting_time': '14:14 EST',
     },
-    'tee_attestation': true,
   },
-  verifyTee: true,
 );
 ```
 
 ## Documentation
 
-- [Architecture](docs/architecture.md) — Platform metrics importer, marketplace SDK, TEE design
+- [Architecture](docs/architecture.md) — Platform metrics importer, marketplace SDK, what a buyer can check
 - [Use Cases](docs/user-cases.md) — Three real creator scenarios
 - [SDK Integration](docs/sdk-integration.md) — Dart code examples with AimarketAgent
 - [Contributing](CONTRIBUTING.md) — How to add signal providers
-- [Security](SECURITY.md) — TEE verification and wallet safety
+- [Security](SECURITY.md) — Reporting and wallet safety
 
 ## Contributing
 

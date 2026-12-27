@@ -34,7 +34,7 @@ final agent = AimarketAgent(
 );
 ```
 
-The agent handles all protocol phases: discovery, channel management, invocation with payment, settlement, and TEE verification.
+The agent handles all protocol phases: discovery, channel management, invocation with payment, and settlement.
 
 ---
 
@@ -309,9 +309,15 @@ try {
 
 ---
 
-## TEE Verification
+## Enclave attestation
 
-All returned insights include TEE attestation. To verify:
+> **No enclave is in use today.** No capability on the AI Market hubs runs in a trusted execution environment. A call
+> returns no attestation, `teeVerified` is false, and whoever runs the hub or the capability can read what you send.
+> The hub signs a receipt for each call (`receipt_binding`: digests of the input and of the answer). It proves what was
+> answered, not where it ran.
+
+The SDK checks below are for a provider that publishes an enclave key. They refuse everything until the app is given that
+key (`enclavePublicKeys`) and the expected code hash (`trustCodeHash`).
 
 ```dart
 if (result.teeVerified && result.teeReceipt != null) {
@@ -319,7 +325,9 @@ if (result.teeVerified && result.teeReceipt != null) {
     result.teeReceipt!,
     json.encode(mySentInput),
     json.encode(result.output),
+    result.teeAttestation!,
+    capabilityId,
   );
-  print('TEE receipt verified: $verified');
+  print('Enclave receipt verified: $verified');
 }
 ```

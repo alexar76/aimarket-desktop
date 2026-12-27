@@ -7,7 +7,9 @@ import 'language_pack_loader.dart';
 enum AicomLocale {
   en('en', 'English'),
   ru('ru', 'Русский'),
-  es('es', 'Español');
+  es('es', 'Español'),
+  fr('fr', 'Français'),
+  zh('zh', '中文');
 
   const AicomLocale(this.code, this.label);
 

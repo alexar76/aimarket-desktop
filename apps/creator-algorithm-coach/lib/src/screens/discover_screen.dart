@@ -23,7 +23,7 @@ class DiscoverScreen extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             'Buy weekly-updated algorithm signals by platform. '
-            'Every data point is TEE-proven — metrics cannot be faked.',
+            'The figures are the providers\' own reports.',
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 24),
@@ -60,7 +60,7 @@ class DiscoverScreen extends StatelessWidget {
             provider: 'CreatorDAO',
             price: '\$0.20/call',
             description:
-                'TEE-proven hook conversion rates. See which opening '
+                'Hook conversion rates as providers report them. See which opening '
                 'patterns drive retention in your niche this week.',
           ),
           const SizedBox(height: 12),

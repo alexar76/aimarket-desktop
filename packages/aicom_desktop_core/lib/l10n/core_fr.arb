@@ -1,0 +1,23 @@
+{
+  "@@locale": "fr",
+  "connectWallet": "Connectez un portefeuille (wallet) pour utiliser AI Market Protocol",
+  "connect": "Connecter",
+  "channelBalance": "canal {balance}",
+  "sessionSpent": "dépensé {amount}",
+  "economicsLine": "{hub} · {channel} · {spent}",
+  "settings": "Paramètres",
+  "language": "Langue",
+  "languagePacksTitle": "Packs de langue",
+  "languagePacksHint": "Déposez des packs JSON dans language-packs/{appId}/ (p. ex. de.json). Redémarrez ou appuyez sur « Recharger les packs de langue ».",
+  "reloadLanguagePacks": "Recharger les packs de langue",
+  "backupTitle": "Sauvegarde et restauration",
+  "exportBackup": "Exporter les données vers un fichier",
+  "importBackup": "Importer les données depuis un fichier",
+  "backupExported": "Sauvegarde enregistrée",
+  "backupImported": "Sauvegarde restaurée",
+  "backupFailed": "Échec de la sauvegarde ou de la restauration",
+  "selectLanguage": "Choisir la langue",
+  "english": "Anglais",
+  "russian": "Russe",
+  "spanish": "Espagnol"
+}

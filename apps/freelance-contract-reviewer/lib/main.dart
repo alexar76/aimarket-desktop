@@ -1,4 +1,3 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:aicom_desktop_core/aicom_desktop_core.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -8,6 +7,8 @@ import 'package:aicom_platform_init/aicom_platform_init.dart';
 import 'package:aimarket_agent/aimarket_agent.dart';
 
 import 'l10n/app_strings.dart';
+import 'src/check_screen.dart';
+import 'src/contract_check.dart';
 
 const String _kDefaultHub = 'https://modelmarket.dev';
 const _appId = 'freelance-contract-reviewer';
@@ -106,8 +107,7 @@ class AppServices {
 
 // ── Dashboard Screen ─────────────────────────────────────────────────
 
-/// Main landing screen showing recent contracts, quick stats, and
-/// marketplace recommendations.
+/// The way to a check, and examples of libraries.
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -117,7 +117,7 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   int _selectedIndex = 0;
-  String? _walletStatus;
+  bool _walletSet = false;
   HubSession _hub = HubSession(affiliate: _appId);
 
   @override
@@ -138,9 +138,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _hub = HubSession(affiliate: _appId, walletKey: key);
     if (key != null) _hub.connect();
     if (!mounted) return;
-    setState(() {
-      _walletStatus = key != null ? 'Wallet configured' : 'No wallet key set';
-    });
+    setState(() => _walletSet = key != null);
   }
 
   @override
@@ -149,7 +147,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     final screens = <Widget>[
       _buildDashboard(theme),
-      const _UploadScreen(),
+      _checkScreen,
       const _MarketplaceScreen(),
       const _SettingsScreen(),
     ];
@@ -162,7 +160,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Center(
               child: Text(
-                _walletStatus ?? 'Loading...',
+                context.t(_walletSet ? 'walletSet' : 'walletNone'),
                 style: theme.textTheme.bodySmall,
               ),
             ),
@@ -174,7 +172,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         children: [
           MarketplaceEconomicsBar(
             hubLabel: _hub.isConnected ? _hub.hubUrl : _kDefaultHub,
-            walletConfigured: _walletStatus?.contains('configured') ?? false,
+            walletConfigured: _walletSet,
             channelBalanceUsd: _hub.channelBalanceUsd,
             sessionSpendUsd: _hub.sessionSpendUsd,
           ),
@@ -183,7 +181,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
-        onDestinationSelected: (i) => setState(() => _selectedIndex = i),
+        onDestinationSelected: (i) {
+          if (_selectedIndex == 3) _checkWallet(); // The key may have changed in the settings.
+          setState(() => _selectedIndex = i);
+        },
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.dashboard_outlined),
@@ -191,8 +192,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             label: context.t('navDashboard'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.upload_file_outlined),
-            selectedIcon: const Icon(Icons.upload_file),
+            icon: const Icon(Icons.fact_check_outlined),
+            selectedIcon: const Icon(Icons.fact_check),
             label: context.t('navUpload'),
           ),
           NavigationDestination(
@@ -214,351 +215,96 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Recent Contracts', style: theme.textTheme.headlineSmall),
+        Text(context.t('startTitle'), style: theme.textTheme.headlineSmall),
         const SizedBox(height: 8),
         Card(
           child: ListTile(
             leading: const Icon(Icons.description_outlined),
-            title: const Text('No contracts reviewed yet'),
-            subtitle: const Text('Upload a contract to get started'),
+            title: Text(context.t('startChoose')),
+            subtitle: Text(context.t('startNote')),
             trailing: const Icon(Icons.arrow_forward_ios),
             onTap: () => setState(() => _selectedIndex = 1),
           ),
         ),
         const SizedBox(height: 24),
-        Text('Marketplace Recommendations', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.gavel, color: Colors.orange),
-            title: const Text('California IP Clauses v2'),
-            subtitle: const Text('\$4.99 — 142 reviews'),
-            trailing: FilledButton.tonal(
-              onPressed: () => setState(() => _selectedIndex = 2),
-              child: const Text('Browse'),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.gavel, color: Colors.blue),
-            title: const Text('NY Non-Compete Enforceability 2026'),
-            subtitle: const Text('\$8.99 — 87 reviews'),
-            trailing: FilledButton.tonal(
-              onPressed: () => setState(() => _selectedIndex = 2),
-              child: const Text('Browse'),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.gavel, color: Colors.teal),
-            title: const Text('UK Freelancer Standard Clauses'),
-            subtitle: const Text('\$6.99 — 203 reviews'),
-            trailing: FilledButton.tonal(
-              onPressed: () => setState(() => _selectedIndex = 2),
-              child: const Text('Browse'),
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text('Passive Income', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.trending_up, color: Colors.green),
-            title: const Text('Anonymized pattern royalties'),
-            subtitle: const Text('\$0.00 earned — Sell a pattern to start'),
-          ),
-        ),
+        const _ExampleLibraries(),
       ],
     );
   }
 }
 
-// ── Upload Screen ────────────────────────────────────────────────────
+/// What a listing can look like. Nothing here can be bought: the hub has no clause library yet.
+class _ExampleLibraries extends StatelessWidget {
+  const _ExampleLibraries();
 
-/// Screen for dragging/selecting a contract file to parse locally.
-class _UploadScreen extends StatefulWidget {
-  const _UploadScreen();
-
-  @override
-  State<_UploadScreen> createState() => _UploadScreenState();
-}
-
-class _UploadScreenState extends State<_UploadScreen> {
-  String? _fileName;
-  bool _analyzing = false;
-  List<String>? _clauses;
-  String? _parseMessage;
-
-  @override
-  void initState() {
-    super.initState();
-    if (_screenshotDemo) {
-      _fileName = 'sample-contract.txt';
-      _clauses = const [
-        'Payment terms: Net 30 — verify cash-flow impact before signing',
-        'IP assignment upon full payment — tie transfer to final milestone',
-        'Non-compete 12 months — scope may be overbroad for CA freelancers',
-      ];
-    }
-  }
-
-  Future<void> _pickFile() async {
-    final pickResult = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['pdf', 'doc', 'docx', 'txt'],
-      withData: kIsWeb,
-    );
-    if (pickResult == null || pickResult.files.isEmpty) return;
-
-    final picked = pickResult.files.single;
-    setState(() {
-      _fileName = picked.name;
-      _analyzing = true;
-      _clauses = null;
-      _parseMessage = null;
-    });
-
-    final key = await AppServices.walletKey;
-    if (key == null) {
-      if (!mounted) return;
-      setState(() {
-        _analyzing = false;
-        _parseMessage =
-            'File selected. Configure WALLET_KEY or Settings wallet to invoke hub clause libraries.';
-      });
-      return;
-    }
-
-    try {
-      final agent = await AppServices.getAgent();
-      final plan = await agent.discover(
-        intent: 'freelance contract clause library',
-        category: 'legal',
-        limit: 1,
-      );
-      if (plan.isEmpty) {
-        throw StateError('No clause libraries on hub for this contract');
-      }
-      final cap = plan.first.capability;
-      final channel = await agent.openChannel(5.0);
-      final textPreview = picked.bytes != null
-          ? String.fromCharCodes(picked.bytes!.take(512))
-          : picked.name;
-      final invokeResult = await agent.invoke(
-        capabilityId: cap.id,
-        input: {'contract_preview': textPreview, 'file_name': picked.name},
-        channelId: channel.id,
-      );
-      final output = invokeResult.output;
-      final clauses = output?['clause_results'] as List? ??
-          output?['clauses'] as List? ??
-          [];
-      if (!mounted) return;
-      setState(() {
-        _analyzing = false;
-        _clauses = clauses.map((c) => c.toString()).toList();
-        if (_clauses!.isEmpty) {
-          _parseMessage = 'Hub returned no clause matches for ${picked.name}.';
-        }
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _analyzing = false;
-        _parseMessage = 'Analysis failed: $e';
-      });
-    }
-  }
+  static const _examples = [
+    ('California IP clauses for freelancers', r'$4.99', Colors.orange),
+    ('New York non-compete enforceability', r'$8.99', Colors.blue),
+    ('UK freelancer standard clauses', r'$6.99', Colors.teal),
+    ('German UrhG § 69b software ownership', r'$5.99', Colors.purple),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
-    if (_clauses != null && _clauses!.isNotEmpty) {
-      return ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text('Review: $_fileName', style: theme.textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          Text('Parsed locally · clause library match via AI Market (\$0.12/invoke)',
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-          const SizedBox(height: 16),
-          ..._clauses!.map((c) => Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                child: ListTile(
-                  leading: Icon(Icons.gavel, color: theme.colorScheme.primary),
-                  title: Text(c),
-                ),
-              )),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: () => setState(() {
-              _fileName = null;
-              _clauses = null;
-              _parseMessage = null;
-            }),
-            icon: const Icon(Icons.upload_file),
-            label: const Text('Upload another contract'),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(context.t('examplesTitle'), style: theme.textTheme.headlineSmall),
+        const SizedBox(height: 4),
+        Text(context.t('examplesNote'), style: theme.textTheme.bodyMedium),
+        const SizedBox(height: 8),
+        for (final (title, price, color) in _examples)
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: Icon(Icons.gavel, color: color),
+              title: Text(title),
+              subtitle: Text(context.t('examplePrice', params: {'price': price})),
+            ),
           ),
-        ],
-      );
-    }
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.cloud_upload_outlined, size: 80, color: theme.colorScheme.primary),
-            const SizedBox(height: 16),
-            Text(context.t('uploadContract'), style: theme.textTheme.headlineMedium),
-            const SizedBox(height: 8),
-            Text(
-              'PDF, DOCX, or TXT — parsed entirely on your machine.\n'
-              'Nothing leaves your device without your permission.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: _analyzing ? null : _pickFile,
-              icon: _analyzing
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.folder_open),
-              label: Text(_analyzing ? 'Analyzing…' : 'Choose File'),
-            ),
-            if (_fileName != null) ...[
-              const SizedBox(height: 16),
-              Text('Selected: $_fileName', style: theme.textTheme.bodyMedium),
-            ],
-            if (_parseMessage != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                _parseMessage!,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            Text(
-              'or drag and drop a file here',
-              style: theme.textTheme.bodySmall,
-            ),
-          ],
-        ),
-      ),
+      ],
     );
   }
 }
 
+// ── Check Screen ─────────────────────────────────────────────────────
+
+const _checkScreen = ContractCheckScreen(
+  checker: ContractChecker(AppServices.getAgent),
+  hasWallet: _hasWallet,
+  sampleFindings: _screenshotDemo ? _demoFindings : null,
+);
+
+Future<bool> _hasWallet() async => await AppServices.walletKey != null;
+
+const _demoFindings = [
+  'Payment terms: Net 30 — verify cash-flow impact before signing',
+  'IP assignment upon full payment — tie transfer to final milestone',
+  'Non-compete 12 months — scope may be overbroad for CA freelancers',
+];
+
 // ── Marketplace Screen ───────────────────────────────────────────────
 
-/// Screen for browsing, purchasing clause libraries and selling anonymized patterns.
 class _MarketplaceScreen extends StatelessWidget {
   const _MarketplaceScreen();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Browse Clause Libraries', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 12),
-        TextField(
-          decoration: InputDecoration(
-            hintText: 'Search by jurisdiction, clause type, or publisher...',
-            prefixIcon: const Icon(Icons.search),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        ),
-        const SizedBox(height: 16),
-        _MarketplaceCard(
-          icon: Icons.gavel,
-          color: Colors.orange,
-          title: 'California IP Clauses for Freelancers v2',
-          subtitle: 'By LegalTech Studio — \$4.99 per review | TEE verified',
-          onTap: () {},
-        ),
-        const SizedBox(height: 8),
-        _MarketplaceCard(
-          icon: Icons.gavel,
-          color: Colors.blue,
-          title: 'NY Non-Compete Enforceability 2026',
-          subtitle: 'By Restrictive Covenant Analytics — \$8.99 per review | TEE verified',
-          onTap: () {},
-        ),
-        const SizedBox(height: 8),
-        _MarketplaceCard(
-          icon: Icons.gavel,
-          color: Colors.teal,
-          title: 'UK Freelancer Standard Clause Library',
-          subtitle: 'By London Legal Collective — \$6.99 per review | TEE verified',
-          onTap: () {},
-        ),
-        const SizedBox(height: 8),
-        _MarketplaceCard(
-          icon: Icons.gavel,
-          color: Colors.purple,
-          title: 'German UrhG § 69b Software Ownership Check',
-          subtitle: 'By Berlin RechtsKI — \$5.99 per review | TEE verified',
-          onTap: () {},
-        ),
+        const _ExampleLibraries(),
         const SizedBox(height: 24),
-        Text('Your Published Patterns', style: theme.textTheme.headlineSmall),
+        Text(context.t('sellTitle'), style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
         Card(
           child: ListTile(
-            leading: const Icon(Icons.published_with_changes, color: Colors.green),
-            title: const Text('No patterns published yet'),
-            subtitle: const Text('After a review, anonymize and sell clause patterns to earn royalties'),
-            trailing: FilledButton.tonal(
-              onPressed: null,
-              child: const Text('Sell'),
-            ),
+            leading: const Icon(Icons.schedule),
+            title: Text(context.t('sellNote')),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _MarketplaceCard extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _MarketplaceCard({
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: Icon(icon, color: color),
-        title: Text(title),
-        subtitle: Text(subtitle),
-        trailing: FilledButton.tonal(
-          onPressed: onTap,
-          child: const Text('Buy'),
-        ),
-      ),
     );
   }
 }
@@ -603,15 +349,15 @@ class _SettingsScreenState extends State<_SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Marketplace Wallet', style: theme.textTheme.headlineSmall),
+        Text(context.t('walletTitle'), style: theme.textTheme.headlineSmall),
         const SizedBox(height: 16),
         TextField(
           controller: _keyController,
           obscureText: _obscureKey,
           decoration: InputDecoration(
-            labelText: 'Wallet Private Key',
-            hintText: '0x... or hex-encoded private key',
-            helperText: 'Get one from modelmarket.dev',
+            labelText: context.t('walletKey'),
+            hintText: context.t('walletHint'),
+            helperText: context.t('walletHelp'),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             suffixIcon: IconButton(
               icon: Icon(_obscureKey ? Icons.visibility_off : Icons.visibility),
@@ -627,7 +373,7 @@ class _SettingsScreenState extends State<_SettingsScreen> {
                 final key = _keyController.text.trim();
                 if (key.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Enter a wallet key')),
+                    SnackBar(content: Text(context.t('walletEnter'))),
                   );
                   return;
                 }
@@ -635,12 +381,12 @@ class _SettingsScreenState extends State<_SettingsScreen> {
                 AppServices.disposeAgent(); // Force re-init on next use
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Wallet key saved')),
+                    SnackBar(content: Text(context.t('walletSaved'))),
                   );
                 }
               },
               icon: const Icon(Icons.save),
-              label: const Text('Save Key'),
+              label: Text(context.t('walletSave')),
             ),
             const SizedBox(width: 12),
             OutlinedButton.icon(
@@ -650,18 +396,18 @@ class _SettingsScreenState extends State<_SettingsScreen> {
                 _keyController.clear();
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Wallet key removed')),
+                    SnackBar(content: Text(context.t('walletRemoved'))),
                   );
                 }
               },
               icon: const Icon(Icons.delete_forever),
-              label: const Text('Remove Key'),
+              label: Text(context.t('walletRemove')),
               style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
             ),
           ],
         ),
         const SizedBox(height: 32),
-        Text('Privacy', style: theme.textTheme.headlineSmall),
+        Text(context.t('privacyTitle'), style: theme.textTheme.headlineSmall),
         const SizedBox(height: 8),
         Card(
           child: Padding(
@@ -671,9 +417,34 @@ class _SettingsScreenState extends State<_SettingsScreen> {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.check_circle, color: Colors.green.shade700, size: 20),
+                    Icon(Icons.info_outline, color: Colors.orange.shade800, size: 20),
                     const SizedBox(width: 8),
-                    Text('Contracts are parsed locally', style: theme.textTheme.bodyMedium),
+                    Expanded(
+                      child: Text(
+                        context.t('privacyRead'),
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(Icons.info_outline, color: Colors.orange.shade800, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(context.t('privacyHidden'), style: theme.textTheme.bodyMedium),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(Icons.info_outline, color: Colors.orange.shade800, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(context.t('privacyReaders'), style: theme.textTheme.bodyMedium),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -681,23 +452,7 @@ class _SettingsScreenState extends State<_SettingsScreen> {
                   children: [
                     Icon(Icons.check_circle, color: Colors.green.shade700, size: 20),
                     const SizedBox(width: 8),
-                    Text('PII stripped before any data leaves your machine', style: theme.textTheme.bodyMedium),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Icon(Icons.check_circle, color: Colors.green.shade700, size: 20),
-                    const SizedBox(width: 8),
-                    Text('TEE attestation verified before sending clause data', style: theme.textTheme.bodyMedium),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Icon(Icons.check_circle, color: Colors.green.shade700, size: 20),
-                    const SizedBox(width: 8),
-                    Text('All selling of patterns is opt-in', style: theme.textTheme.bodyMedium),
+                    Expanded(child: Text(context.t('privacySell'), style: theme.textTheme.bodyMedium)),
                   ],
                 ),
               ],
@@ -705,13 +460,13 @@ class _SettingsScreenState extends State<_SettingsScreen> {
           ),
         ),
         const SizedBox(height: 32),
-        Text('About', style: theme.textTheme.headlineSmall),
+        Text(context.t('aboutTitle'), style: theme.textTheme.headlineSmall),
         const SizedBox(height: 8),
         Card(
           child: ListTile(
             leading: const Icon(Icons.info_outline),
-            title: const Text('Freelance Contract Reviewer'),
-            subtitle: const Text('Version 1.0.0 — Built on AI Market Protocol v2'),
+            title: Text(context.t('appTitle')),
+            subtitle: Text(context.t('aboutVersion', params: {'version': '1.1.0'})),
           ),
         ),
       ],

@@ -3,7 +3,7 @@ import 'package:aimarket_agent/aimarket_agent.dart';
 /// Wraps the AIMarketAgent for the Creator Algorithm Coach domain.
 ///
 /// Handles discovery of algorithm-signal capabilities, purchasing
-/// verified performance data, and selling TEE-proven creator metrics
+/// performance data, and selling creator metrics
 /// back to the marketplace.
 class MarketplaceService {
   final String hubUrl;
@@ -42,7 +42,7 @@ class MarketplaceService {
     );
   }
 
-  /// Buy verified performance data for a specific hook/structure.
+  /// Buy performance data for a specific hook/structure.
   Future<InvokeResult> buyHookPerformance({
     required String capabilityId,
     required String channelId,
@@ -55,16 +55,15 @@ class MarketplaceService {
       input: {
         'hook_type': hookType,
         'platform': platform,
-        'include_tee_proof': true,
       },
       verifyTee: true,
     );
   }
 
-  /// Sell verified creator metrics to the marketplace.
+  /// Sell creator metrics to the marketplace.
   ///
   /// Creator metrics include posting times, engagement rates, and
-  /// hook conversion data — all TEE-proven to prevent faking.
+  /// hook conversion data. They are the creator's own report: nothing proves them.
   Future<InvokeResult> sellVerifiedMetrics({
     required String capabilityId,
     required String channelId,
@@ -76,7 +75,6 @@ class MarketplaceService {
       input: {
         'action': 'publish_metrics',
         'metrics': metrics,
-        'tee_attestation': true,
       },
       verifyTee: true,
     );
@@ -103,7 +101,6 @@ class MarketplaceService {
       input: {
         'platform': platform,
         'niche': niche,
-        'include_tee_proof': true,
       },
       depositUsd: budget,
       category: 'creator',

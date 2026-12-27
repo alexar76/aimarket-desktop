@@ -61,7 +61,7 @@ class InsightsScreen extends StatelessWidget {
             child: ListTile(
               leading: const Icon(Icons.receipt_long),
               title: const Text('TikTok cooking optimal times'),
-              subtitle: const Text('Purchased May 20 | \$0.15 | TEE verified'),
+              subtitle: const Text('Purchased May 20 | \$0.15'),
               trailing: Icon(Icons.check_circle, color: Colors.green.shade600),
             ),
           ),
@@ -69,7 +69,7 @@ class InsightsScreen extends StatelessWidget {
             child: ListTile(
               leading: const Icon(Icons.receipt_long),
               title: const Text('YouTube hook benchmarks'),
-              subtitle: const Text('Purchased May 18 | \$0.20 | TEE verified'),
+              subtitle: const Text('Purchased May 18 | \$0.20'),
               trailing: Icon(Icons.check_circle, color: Colors.green.shade600),
             ),
           ),

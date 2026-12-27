@@ -388,39 +388,24 @@ class PipelineCostEstimate {
 
 ---
 
-## TEE Verification for Sensitive Pipelines
+## Sensitive pipelines
 
-For pipelines processing sensitive data (PII, financial records, proprietary code), each node can be verified before sending data.
+> **No enclave is in use today.** No capability on the AI Market hubs runs in a trusted execution environment. A call
+> returns no attestation, `teeVerified` is false, and whoever runs the hub or the capability can read what you send.
+> The hub signs a receipt for each call (`receipt_binding`: digests of the input and of the answer). It proves what was
+> answered, not where it ran.
+
+For personal data, financial records or proprietary code, decide per node what may leave the machine. If you require an
+attestation, treat a capability without one as a refusal, and pin the code hash yourself: a hash taken from the hub's own
+manifest proves nothing about the hub.
 
 ```dart
-Future<bool> verifyPipelineSecurity(PipelineDag dag) async {
-  for (final node in dag.nodes) {
-    // Fetch the capability's TEE attestation from the hub
-    final manifestUri = Uri.parse(
-      '${node.capability.sourceHub}/ai-market/v2/capability/${node.capability.id}/manifest',
-    );
-    final response = await http.get(manifestUri);
-    if (response.statusCode != 200) return false;
-
-    final manifest = json.decode(response.body) as Map<String, dynamic>;
-    if (manifest['tee_attestation'] == null) {
-      // Non-TEE capability — warn but allow (user preference)
-      continue;
-    }
-
-    final attestation = TeeAttestation.fromJson(
-      manifest['tee_attestation'] as Map<String, dynamic>,
-    );
-
-    // Trust the code hash from the hub's signed manifest
-    agent.trustCodeHash(node.capability.id, attestation.codeHash);
-
-    // Verify
-    final valid = agent.verifyTeeAttestation(attestation, node.capability.id);
-    if (!valid) return false;
-  }
-  return true;
-}
+/// True only when every node is attested. No capability on the hubs is today, so this returns false.
+bool everyNodeIsAttested(PipelineDag dag, Map<String, TeeAttestation> attestations) =>
+    dag.nodes.every((node) {
+      final attestation = attestations[node.capability.id];
+      return attestation != null && agent.verifyTeeAttestation(attestation, node.capability.id);
+    });
 ```
 
 ---

@@ -242,8 +242,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                 ? 'Your wallet is ready. You can discover and purchase '
                     'interview question banks from the marketplace.'
                 : 'To use the marketplace, you need a wallet. '
-                    'This enables you to buy question banks and sell '
-                    'anonymized interview data.\n\n'
+                    'This enables you to buy question banks.\n\n'
                     'Your wallet key stays on your device.',
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                   height: 1.5,

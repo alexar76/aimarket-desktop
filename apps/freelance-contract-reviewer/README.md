@@ -2,134 +2,84 @@
 
 > **Ecosystem:** [AICOM overview & live demos](https://ecosystem.modelmarket.dev/)
 
-**Tier 2 — High privacy value.** Contracts stay on your machine. Period.
+A Flutter desktop app (macOS, Windows, Linux) that reads a contract on your computer, hides the names, amounts and dates
+in it, and shows you the text before anything is sent.
 
-A Flutter desktop app (macOS / Windows / Linux) that lets freelancers review client contracts locally, buy jurisdiction-specific clause libraries from the AI Market marketplace, and — if you choose — sell anonymized "which clauses caused disputes" patterns back to the marketplace for passive income.
+**User guide:** [English](docs/user-guide.md) · [Русский](docs/user-guide.ru.md) · [Español](docs/user-guide.es.md) ·
+[Français](docs/user-guide.fr.md) · [简体中文](docs/user-guide.zh.md)
 
-## The killer pitch
+> **What the current build does.** It reads a DOCX, a TXT or pasted text on your computer, hides names, amounts, dates,
+> addresses and numbers, and lets you correct the result and copy it. A paid check sends only the parts you tick, after
+> you agree; the hub and the clause library's provider can read them. **On 27 December 2026 no clause library is on sale
+> on the hub**, and modelmarket.dev opens a payment channel only against an on-chain deposit, which this version cannot
+> make. Selling clause patterns is not built.
 
-> A typical freelancer won't hire a $400/hour lawyer to review a $2,000 contract. But they **will** pay $5 for a marketplace clause-library check that takes 30 seconds.
+## What it is for
 
-The Freelance Contract Reviewer makes that $5 check fast, private, and trustable.
+You want a second look at a contract: from a clause library on the hub, from a chat assistant, from a friend. The contract
+names your client, your fee and your bank account, and often forbids you to show any of it. The app gives you the same
+clauses without them.
 
-## Promo video
+![The text of a sample contract with names, amounts and dates hidden](assets/screenshots/before-sending.png)
 
-Watch the product walkthrough (Playwright capture from factory pipeline):
+## How it works
 
-- **Latest clip:** _promo clip is generated on shipped builds_
-- **Record locally:** `./scripts/run_web_demo.sh` then open Admin → Demo Storefront
+```mermaid
+flowchart LR
+  subgraph PC["Your computer"]
+    F["DOCX, TXT or pasted text"] --> R["contract_text.dart<br/>text and clauses"]
+    R --> H["redactor.dart<br/>placeholders"]
+    H --> Y{"You read and correct"}
+    Y --> C["Copy"]
+    V["Hidden values put back"]
+  end
+  Y -->|"ticked parts, after you agree"| B["Hub"]
+  B --> P["Clause library's provider"]
+  P -->|"answer with placeholders"| V
+```
 
-## Screenshot gallery
+| What | How the app handles it |
+|---|---|
+| The file and its name | Stay on the computer. The app keeps no copy after you close it |
+| Names, amounts, dates, addresses, numbers | Replaced by `[NAME_1]`, `[AMOUNT_1]`, … before you see the text to be sent |
+| Values the search missed | You hide them by hand; doubtful words are underlined |
+| Looking for a library | A fixed phrase and the category "legal", nothing from the contract |
+| The ticked parts | Sent only after you agree. The hub and the provider can read them: no enclave is in use |
+| The answer | The placeholders are replaced by your values on this computer |
 
-| | | | |
-|---|---|---|---|
-| ![dashboard](assets/screenshots/dashboard.png) |
-| ![upload](assets/screenshots/upload.png) |
-| ![marketplace](assets/screenshots/marketplace.png) |
-| ![review-report](assets/screenshots/review-report.png) |
-
-Full gallery: **[assets/screenshots/](assets/screenshots/)**
-
-Screenshots: `python3 ../../scripts/capture_desktop_screenshots.py freelance-contract-reviewer`
-
----
-
-## Features
-
-### Private local contract parsing
-- Drag-and-drop a PDF or DOCX contract onto the app — **it never leaves your machine**.
-- Parsing happens entirely in-process using local NLP. No cloud upload. No API call to parse.
-- The app's local database indexes clause types and red-flag keywords with zero network egress.
-
-### Marketplace clause library purchases
-- Discover and buy clause libraries from the AI Market marketplace (e.g. "California freelance IP clauses", "UK non-compete enforceability 2026").
-- Each library is a curated set of legal rules written by domain experts, delivered as a verified capability.
-- Libraries cost $3–$15 depending on jurisdiction depth and update frequency.
-- Purchase executes through a pre-funded payment channel — $5 deposit covers a full contract review.
-
-### Dispute pattern selling
-- After reviewing, you may choose to **anonymize and sell** the clause pattern you just reviewed.
-- The app strips all client/party names, locations, and identifying figures, then submits the abstracted clause pattern — e.g. "an arbitration clause with >30-day notice period in a software development SOW" — to the marketplace.
-- Buyers can search dispute patterns to see which clauses actually led to disagreements. Each sold pattern earns you a micro-royalty ($0.10–$1.00).
-
-### TEE-verified rule execution
-- Purchased clause libraries run inside a Trusted Execution Environment (TEE) on the marketplace hub.
-- Before sending your extracted clauses to the TEE, the app verifies the attestation — proving the code running is exactly the library you bought, running in a secure enclave.
-- After review, the TEE receipt proves your clauses were evaluated against the purchased rules and nothing else.
-
----
+The search is a set of rules, not a language model, and it can miss a name. The
+[user guide](docs/user-guide.md#what-the-search-can-miss) lists what it misses.
 
 ## Getting started
 
 ```bash
-# Prerequisites: Flutter SDK 3.x, Dart 3.x
-cd freelance-contract-reviewer
-
-# Install dependencies
+# Flutter 3.x with desktop support. The app uses two folders outside its own, see pubspec.yaml:
+# ../packages/aicom_desktop_core and ../../aimarket-sdks/dart (github.com/alexar76/aimarket-sdks)
 flutter pub get
-
-# Run in desktop mode
+flutter test
 flutter run -d macos   # or -d linux, -d windows
 ```
 
-The first run will prompt you to configure your marketplace wallet key. You can get one from [modelmarket.dev](https://modelmarket.dev).
+No wallet is needed to read a contract and copy the clean text. Looking for a library needs a wallet key, saved in
+Settings; use a separate wallet with a small balance.
 
----
+## Screens
 
-## Privacy first
+| | |
+|---|---|
+| ![Dashboard](assets/screenshots/dashboard.png) | ![Choosing a contract](assets/screenshots/upload.png) |
+| ![An example answer](assets/screenshots/review-report.png) | ![Examples of clause libraries](assets/screenshots/marketplace.png) |
 
-| Concern | How the app handles it |
-|---------|----------------------|
-| Contract text | Parsed locally. **Never** uploaded. |
-| Purchased rules | Evaluated in TEE. Rules run on the hub, not your machine. |
-| Client names | Stripped before any anonymized pattern submission. |
-| What leaves your machine | Only anonymized clause shapes (if you opt in to sell), plus the TEE input (clause text without PII). |
+The answer and the libraries in these pictures are examples built into the app, not results from the hub. Retake them with
+`python3 ../../scripts/capture_desktop_screenshots.py freelance-contract-reviewer`.
 
----
+## More
 
-## Marketplace economy
+[Architecture](docs/architecture.md) · [User cases](docs/user-cases.md) · [SDK integration](docs/sdk-integration.md) ·
+[Localization](docs/localization.md) · [Security](SECURITY.md)
 
-| Direction | What flows | Typical price |
-|-----------|-----------|---------------|
-| Buy | Jurisdiction clause library | $3–$15 |
-| Buy | Single clause check | $0.10–$0.50 |
-| Sell | Anonymized dispute pattern | $0.10–$1.00 (royalty per resale) |
-
----
-
-## Architecture at a glance
-
-```
-┌──────────────────────┐
-│   Your Machine       │
-│  ┌────────────────┐  │
-│  │ Local Parser    │  │  ← .docx, .pdf → clause AST
-│  └──────┬─────────┘  │
-│         │ clause text │
-│  ┌──────▼─────────┐  │
-│  │  Anonymizer     │  │  ← strips PII before sending
-│  └──────┬─────────┘  │
-│         │            │
-│         │ TEE verify │
-│  ┌──────▼─────────┐  │
-│  │ AimarketAgent   │  │  ← SDK: buy, invoke, sell
-│  └──────┬─────────┘  │
-└─────────┼────────────┘
-          │ HTTPS + signed headers
-┌─────────▼────────────┐
-│   AI Market Hub       │
-│  ┌────────────────┐   │
-│  │ TEE Enclave     │   │  ← attested rule execution
-│  │ (AWS Nitro)     │   │
-│  └────────────────┘   │
-│  ┌────────────────┐   │
-│  │ Payment Channel │   │  ← pre-funded, per-session
-│  └────────────────┘   │
-└───────────────────────┘
-```
-
----
+A finding is a hint, not legal advice.
 
 ## License
 
-See [LICENSE](../LICENSE).
+See [LICENSE](LICENSE).

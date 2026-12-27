@@ -131,7 +131,7 @@ class _EconomicsStrip extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'AI Market · modelmarket.dev · channel \$${balance.toStringAsFixed(2)} · TEE verify on',
+                'AI Market · modelmarket.dev · channel \$${balance.toStringAsFixed(2)}',
                 style: theme.textTheme.labelLarge,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -202,7 +202,7 @@ class _PrepTab extends StatelessWidget {
               child: const Icon(Icons.record_voice_over),
             ),
             title: Text(context.t('mockInterview')),
-            subtitle: const Text('AI simulation with TEE-verified scoring'),
+            subtitle: const Text('AI simulation with scoring'),
             trailing: const Icon(Icons.chevron_right),
             onTap: onMockInterview,
           ),
@@ -424,7 +424,7 @@ class _HistoryTab extends StatelessWidget {
       children: [
         Text('Session History', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
-        Text('Bill of Materials and TEE receipts for every invoke.',
+        Text('Bill of Materials and a receipt for every invoke.',
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: 16),
         if (rows.isEmpty)
@@ -473,7 +473,7 @@ class _CommunityTab extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            'Publish anonymized trajectories after a mock interview session.',
+            'Selling interview trajectories is planned. This version sends none.',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyLarge,
           ),
@@ -489,7 +489,7 @@ class _CommunityTab extends StatelessWidget {
         Text('Community Signals', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         Text(
-          'Sell anonymized trajectories — PII stripped on-device before upload.',
+          'Planned: selling interview trajectories. This version sends none.',
           style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 16),

@@ -46,6 +46,10 @@ jobs:
         working-directory: ${{ matrix.app }}
         run: flutter pub get
 
+      - name: Test
+        working-directory: ${{ matrix.app }}
+        run: flutter test
+
       - name: Build web
         working-directory: ${{ matrix.app }}
         run: flutter build web --release

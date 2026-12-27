@@ -82,7 +82,6 @@ Future<void> buyTikTokCookingSignals() async {
     channelId: channel.id,
     productId: bestMatch.capability.productId,
     sourceHub: bestMatch.capability.sourceHub,
-    verifyTee: true, // verify attestation before sending data
   );
 
   if (!result.success) {
@@ -96,9 +95,8 @@ Future<void> buyTikTokCookingSignals() async {
 
   print('Price paid: \$${result.priceUsd.toStringAsFixed(4)}');
   print('Latency: ${result.latencyMs.toStringAsFixed(0)}ms');
-  print('TEE attestation (simulated): ${result.teeVerified}');
 
-  if (result.teeVerified && result.output != null) {
+  if (result.output != null) {
     final signals = result.output!;
 
     print('\n=== ALGORITHM SIGNALS ===');
@@ -106,10 +104,6 @@ Future<void> buyTikTokCookingSignals() async {
     print('Confidence: ${(signals['confidence'] as num?)?.toStringAsFixed(2)}');
     print('Trend window: ${signals['trend_window']}');
     print('Top hook: ${signals['top_hook']}');
-
-    if (signals['tee_receipt'] != null) {
-      print('\nTEE Receipt: ${signals['tee_receipt']}');
-    }
   }
 
   // ── 4. SETTLE ────────────────────────────────────────────────
@@ -140,7 +134,7 @@ Future<void> sellVerifiedHookData() async {
   // ── 2. OPEN CHANNEL (small deposit — publishing is cheap) ────
   final channel = await agent.openChannel(2.00);
 
-  // ── 3. INVOKE with TEE attestation ───────────────────────────
+  // ── 3. INVOKE ────────────────────────────────────────────────
   final result = await agent.invoke(
     capabilityId: plan.first.capability.id,
     channelId: channel.id,
@@ -169,10 +163,8 @@ Future<void> sellVerifiedHookData() async {
         'trending_audio_category': 'upbeat_pop',
         'rising_hashtags': ['#easyrecipes', '#30minutemeals'],
       },
-      'tee_attestation': true,  // Prove data was measured, not faked
       'price_per_call_usd': 0.15,
     },
-    verifyTee: true,
   );
 
   if (result.success) {
@@ -185,10 +177,15 @@ Future<void> sellVerifiedHookData() async {
 }
 ```
 
-## Use Case: Full Buy Cycle with TEE Verification
+## Use Case: Full Buy Cycle
+
+> **No enclave is in use today.** No capability on the AI Market hubs runs in a trusted execution environment. A call
+> returns no attestation, `teeVerified` is false, and whoever runs the hub or the capability can read what you send.
+> The hub signs a receipt for each call (`receipt_binding`: digests of the input and of the answer). It proves what was
+> answered, not where it ran.
 
 ```dart
-Future<void> buyWithTeeVerification() async {
+Future<void> buyInOneCall() async {
   // Run the full 5-phase cycle in one call
   final bom = await agent.runOnce(
     intent: 'algorithm signals for instagram reels fitness niche - '
@@ -196,7 +193,6 @@ Future<void> buyWithTeeVerification() async {
     input: {
       'platform': 'instagram',
       'niche': 'fitness',
-      'include_tee_proof': true,
     },
     depositUsd: 5.00,
     category: 'creator',
@@ -207,18 +203,7 @@ Future<void> buyWithTeeVerification() async {
 
   for (final result in bom.results) {
     print('Success: ${result.success}');
-    print('TEE attestation (simulated): ${result.teeVerified}');
     print('Price: \$${result.priceUsd.toStringAsFixed(4)}');
-
-    // Post-invoke verification
-    if (result.teeReceipt != null) {
-      final verified = agent.verifyTeeReceipt(
-        result.teeReceipt!,
-        jsonEncode(result.output),
-        jsonEncode(result.output),
-      );
-      print('Receipt verification: ${verified ? "PASSED" : "FAILED"}');
-    }
   }
 
   print('Refund: \$${bom.settlement?.refundUsd.toStringAsFixed(2)}');
@@ -240,7 +225,7 @@ void main() async {
   try {
     await buyTikTokCookingSignals();
     // await sellVerifiedHookData();
-    // await buyWithTeeVerification();
+    // await buyInOneCall();
   } catch (e) {
     print('Error: $e');
   } finally {
@@ -267,7 +252,6 @@ Balance: $5.00
 Invoking: TikTok Optimal Posting Times — cooking
 Price paid: $0.1500
 Latency: 234ms
-TEE attestation (simulated): true
 
 === ALGORITHM SIGNALS ===
 Optimal posting time: 14:14 EST

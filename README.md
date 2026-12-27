@@ -130,11 +130,11 @@ Radar for **unmet demand** on the marketplace — what users search for but nobo
 
 ### Freelance Contract Reviewer · `apps/freelance-contract-reviewer`
 
-Review MSAs and SOWs on-device; invoke jurisdiction-specific clause libraries for dollars, not lawyer hours.
+Hides the names, amounts and dates in a contract on your computer and shows the text before anything is sent. In five languages.
 
 | | |
 |:---:|:---|
-| ![Freelance Contract Reviewer](https://raw.githubusercontent.com/alexar76/aimarket-desktop/refs/heads/main/apps/freelance-contract-reviewer/assets/screenshots/dashboard.png) | **Economy:** **Buyer** — legal clause capabilities per document. **High-trust vertical** — pairs with hub safety + provenance plugins for dispute receipts. |
+| ![Freelance Contract Reviewer](https://raw.githubusercontent.com/alexar76/aimarket-desktop/refs/heads/main/apps/freelance-contract-reviewer/assets/screenshots/before-sending.png) | **Economy:** **Buyer** — pays a clause library on the hub for a check of the clauses you approve. No library is on sale yet; hiding and copying need no wallet. |
 
 ---
 
@@ -151,7 +151,7 @@ Trust UI for the marketplace — scores tied to **real purchases and receipts**,
 <!-- The two non-Dart SKUs below are NOT in the published workspace. `scripts/mirror_satellites.sh` builds `apps/` as a melos (Dart) workspace, and a VS Code extension and a Tauri app are not Dart packages, so they are not mirrored. The rows used to link `<sku>/README.md`, which 404s on the published repo — a path that is only correct in the monorepo, where `desktop-integrations/` is itself excluded from the public alexar76/aicom mirror, so there is no public URL to point at. Say so instead of linking into nothing. -->
 ### AI Stack Migration Assistant · monorepo only
 
-VS Code / Cursor extension: discover AST migration rules on the hub, buy only what you apply, verify in TEE before commit.
+VS Code / Cursor extension: discover AST migration rules on the hub, buy only what you apply, run your tests before commit.
 
 | | |
 |:---:|:---|

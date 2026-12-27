@@ -6,7 +6,7 @@ The Creator Algorithm Coach is a Flutter desktop application that connects to th
 
 1. **Platform Metrics Importer** — Ingests performance data from TikTok, YouTube, Instagram, and X
 2. **Marketplace SDK** — Discovers, purchases, and invokes algorithm signal capabilities
-3. **TEE Verification Layer** — Client-side attestation that traded data was generated in a Trusted Execution Environment
+3. **Receipts** — The hub's signed record of what each call sent and got back
 
 ## System Architecture Diagram
 
@@ -39,10 +39,9 @@ The Creator Algorithm Coach is a Flutter desktop application that connects to th
 │  └────────────────────────────────────────────────────┘      │
 │                                                             │
 │  ┌────────────────────────────────────────────────────┐      │
-│  │  TEE Verifier                                       │      │
-│  │  - Verifies attestation before sending data         │      │
-│  │  - Verifies receipt after receiving output          │      │
-│  │  - Maintains trusted code hash registry             │      │
+│  │  Receipts                                           │      │
+│  │  - The hub signs digests of input and answer        │      │
+│  │  - They prove the exchange, not the numbers         │      │
 │  └────────────────────────────────────────────────────┘      │
 └──────────────────────────┬───────────────────────────────────┘
                            │ HTTPS + Signed Headers
@@ -67,10 +66,8 @@ The Creator Algorithm Coach is a Flutter desktop application that connects to th
 │  TikTok Analysts   TrendWatchers   CreatorDAO   Platform    │
 │  (specialist)      DAO (trends)    (hooks)       Signals Inc.│
 │                                                             │
-│  Each provider runs capabilities with TEE attestation:       │
-│  - TEE simulation for development (AWS Nitro/TDX in prod)    │
-│  - Code hash verified at invocation                          │
-│  - Every output includes an attestation receipt (alpha)      │
+│  Each provider runs on its own servers. Its numbers are its   │
+│  own report: no capability runs in an enclave today.          │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -101,15 +98,14 @@ The Metrics Importer handles ingestion of performance data from four platforms:
 ### Importer Pipeline
 
 ```
-Raw Data → Normalizer → Signal Extractor → TEE Attestation → Marketplace Listing
+Raw Data → Normalizer → Signal Extractor → Marketplace Listing
 ```
 
 Each stage:
 1. **Raw Data** — Platform export or API response
 2. **Normalizer** — Converts platform-specific formats to canonical schema
 3. **Signal Extractor** — Computes metrics (optimal times, trend windows, hook scores)
-4. **TEE Attestation** — Signs the computed output inside an enclave
-5. **Marketplace Listing** — Published as a capability on the AI Market hub
+4. **Marketplace Listing** — Published as a capability on the AI Market hub
 
 ## 2. Marketplace SDK for Buying Signals
 
@@ -120,7 +116,7 @@ The consumer flow follows the **5-phase protocol cycle** defined in `aimarket_ag
 GET /ai-market/v2/search?intent=<nl-description>&budget_usd=<amount>&category=creator
 ```
 
-The app sends a natural-language intent like `"algorithm signals for tiktok cooking niche - optimal posting times"`. The hub returns ranked `PlanStep` objects — each containing a `Capability` with price, trust score, and TEE status.
+The app sends a natural-language intent like `"algorithm signals for tiktok cooking niche - optimal posting times"`. The hub returns ranked `PlanStep` objects — each containing a `Capability` with price and trust score.
 
 ### Phase 2: Channel Open
 ```
@@ -148,30 +144,25 @@ POST /ai-market/v2/channel/close
 Closes the channel and returns remaining balance as a refund.
 
 ### Phase 5: Verify
-Client-side TEE verification proves:
-- The capability ran in an attested enclave (pre-invoke check)
-- The output was generated inside that enclave (post-invoke receipt check)
+The hub's signed receipt (`receipt_binding`) names the digests of the input and of the answer.
 
-## 3. TEE for Selling Verified Performance Data
+## 3. Selling performance data: what a buyer can and cannot check
 
-The key insight: **unverified creator metrics are worthless** because anyone can fake engagement data. TEE attestation solves this.
+> **No enclave is in use today.** No capability on the AI Market hubs runs in a trusted execution environment. A call
+> returns no attestation, `teeVerified` is false, and whoever runs the hub or the capability can read what you send.
+> The hub signs a receipt for each call (`receipt_binding`: digests of the input and of the answer). It proves what was
+> answered, not where it ran.
+
+Anyone can type in engagement numbers, and nothing here proves them. An enclave would not either: it can show which code
+ran, not that the export pasted into it is genuine. A buyer can check the provider's record on the hub, the hub's receipt,
+and the signal itself against their own analytics.
 
 ### Seller Flow
 
 1. **Creator** imports their platform analytics into the app
-2. **Metrics Importer** normalizes and extracts signals
-3. **TEE Attestation** signs the output with enclave proof:
+2. **Metrics Importer** normalizes and extracts signals:
    ```json
    {
-     "tee_attestation": {
-       "platform": "aws_nitro",
-       "enclave_id": "eni-abc123",
-       "code_hash": "sha256:abc...",
-       "pcr_values": {"pcr0": "..."},
-       "timestamp": "2026-05-23T00:00:00Z",
-       "ttl_s": 300,
-       "signature": "ed25519:..."
-     },
      "metrics": {
        "platform": "tiktok",
        "niche": "cooking",
@@ -181,24 +172,16 @@ The key insight: **unverified creator metrics are worthless** because anyone can
      }
    }
    ```
-4. **Marketplace listing** — the attested metrics become a purchasable capability
-5. **Buyers** can verify the TEE receipt before trusting the data
+3. **Marketplace listing** — the metrics become a purchasable capability, named as the creator's own report
 
-### TEE Verification Client-Side
+### If a provider ever runs in an enclave
+
+The SDK checks below are for a provider that publishes an enclave key. They refuse everything until the app is given that
+key (`enclavePublicKeys`) and the expected code hash (`trustCodeHash`).
 
 ```dart
-// Pre-invoke: verify the capability runs in a trusted enclave
-bool enclaveTrusted = agent.verifyTeeAttestation(
-  attestation,
-  capabilityId,
-);
-
-// Post-invoke: verify output was generated inside the enclave
-bool outputVerified = agent.verifyTeeReceipt(
-  receipt,
-  sentInput,
-  receivedOutput,
-);
+final attested = agent.verifyTeeAttestation(attestation, capabilityId);
+final receiptValid = agent.verifyTeeReceipt(receipt, sentInput, receivedOutput, attestation, capabilityId);
 ```
 
 ## Data Flow for Tier 3 Decay
@@ -219,7 +202,7 @@ bool outputVerified = agent.verifyTeeReceipt(
 ```
 
 Tier 3 means:
-- Signal providers must re-attest data every 7 days or it expires
+- Signal providers must publish fresh data every 7 days or it expires
 - Consumers get fresh data but pay a lower price per call (\$0.10–\$0.30)
 - The marketplace automatically hides expired capabilities from search
 - This creates a recurring revenue loop for accurate providers
@@ -231,6 +214,6 @@ Tier 3 means:
 | Wallet key | Ed25519/HMAC-SHA256 signatures on device |
 | Transport | HTTPS with signed headers |
 | Capability safety | Hub safety gate (403 on dangerous inputs) |
-| Data confidentiality | TEE encryption — decrypted only inside enclave |
-| Output integrity | TEE receipt with input/output hash |
+| Data confidentiality | HTTPS in transit only: the hub and the provider can read the input |
+| Output integrity | Hub-signed receipt with input and output digests |
 | Trust registry | Hardcoded known-good code hashes + hub registry |

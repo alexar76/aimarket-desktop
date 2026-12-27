@@ -50,7 +50,7 @@ Interview Prep Coach is a Flutter desktop application that uses the `aimarket_ag
                     │  ┌────────────────────┐  │
                     │  │ Capability Registry│  │
                     │  │ Payment Channels   │  │
-                    │  │ TEE Attestation    │  │
+                    │  │ Signed Receipts    │  │
                     │  │ Safety Gates       │  │
                     │  └────────────────────┘  │
                     └──────────────────────────┘
@@ -68,7 +68,7 @@ DISCOVER         CHANNEL          INVOKE           SETTLE           VERIFY
 
    │                │                │                │                │
    │  Search        │  Open          │  Pay            │  Close         │  Check
-   │  capabilities  │  pre-funded    │  & execute      │  channel       │  TEE
+   │  capabilities  │  pre-funded    │  & execute      │  channel       │  signed
    │  by intent     │  channel       │  capability     │  get refund    │  receipt
    │                │                │                │                │
    ▼                ▼                ▼                ▼                ▼
@@ -130,7 +130,7 @@ final channel = await marketplace.ensureChannel(depositUsd: 5.00);
 
 ### Phase 3: Invoke
 
-**What happens**: The app calls a specific capability, paying from the channel. The hub verifies payment, executes the capability (typically inside a TEE), and returns results.
+**What happens**: The app calls a specific capability, paying from the channel. The hub verifies payment, passes the call to the capability's provider, and returns the result.
 
 **Protocol call**: `POST /ai-market/v2/invoke`
 
@@ -150,8 +150,7 @@ final result = await marketplace.getInterviewQuestions(
 - `output`: The interview questions and suggested answers
 - `price_usd`: Cost of this invocation
 - `latency_ms`: Execution time
-- `tee_verified`: Whether TEE attestation was verified
-- `tee_receipt`: Proof of TEE execution
+- `tee_verified`, `tee_receipt`: for a capability that runs in an enclave. None does today, so `false` and absent
 - `safety_blocked`: Whether the request was blocked by safety gates
 
 ### Phase 4: Settle
@@ -169,113 +168,38 @@ print('Refunded: \$${settlement.refundUsd}');
 
 ### Phase 5: Verify
 
-**What happens**: The app verifies TEE attestation and receipts to prove that:
-1. The capability ran inside a secure enclave (pre-invocation check).
-2. The output was genuinely produced by that enclave (post-invocation check).
-
-**Interview Prep Coach usage**:
-```dart
-// Pre-invocation: verify the capability runs in a TEE
-final attestationVerified = agent.verifyTeeAttestation(
-  attestation, capabilityId,
-);
-
-// Post-invocation: verify output was produced in the TEE
-final receiptVerified = agent.verifyTeeReceipt(
-  result.teeReceipt!, inputJson, outputJson,
-);
-```
+**What happens**: The hub's signed receipt (`receipt_binding`) names the digests of the input and of the answer. It proves
+what was answered, not where it ran.
 
 ---
 
-## TEE Verification Flow
+## Who can read a request
 
-Trusted Execution Environment (TEE) verification is critical for interview prep because:
+> **No enclave is in use today.** No capability on the AI Market hubs runs in a trusted execution environment. A call
+> returns no attestation, `teeVerified` is false, and whoever runs the hub or the capability can read what you send.
+> The hub signs a receipt for each call (`receipt_binding`: digests of the input and of the answer). It proves what was
+> answered, not where it ran.
 
-- **Question banks are valuable IP**: Sellers need assurance their content isn't stolen.
-- **Answers are personal**: Buyers need assurance their data is processed privately.
-- **Trajectories must be authentic**: The marketplace needs proof that submissions are genuine.
+So a seller's question bank and a buyer's answers are both visible to the hub that carries them, and a submitted trajectory
+is the sender's own claim. Before you share a trajectory the app drops the
+fields for name, e-mail, phone, résumé and interviewer and shortens the location; what you typed into an answer goes as it is.
 
-```
-┌─────────────┐         ┌─────────────┐         ┌─────────────┐
-│  Buyer App  │         │  AI Market  │         │  Seller     │
-│  (Flutter)  │         │  Hub        │         │  Capability │
-└──────┬──────┘         └──────┬──────┘         └──────┬──────┘
-       │                       │                       │
-       │  1. Discover          │                       │
-       │──────────────────────►│                       │
-       │                       │                       │
-       │  2. Return manifest   │                       │
-       │  (includes TEE        │                       │
-       │   attestation)        │                       │
-       │◄──────────────────────│                       │
-       │                       │                       │
-       │  3. Verify locally:   │                       │
-       │  - Check expiry       │                       │
-       │  - Check code hash    │                       │
-       │  - Verify platform    │                       │
-       │   sig                 │                       │
-       │                       │                       │
-       │  4. Open channel      │                       │
-       │──────────────────────►│                       │
-       │                       │                       │
-       │  5. Invoke (signed    │                       │
-       │     + encrypted)      │                       │
-       │──────────────────────►│──────────────────────►│
-       │                       │                       │
-       │                       │  6. Execute in TEE   │
-       │                       │  - Decrypt input     │
-       │                       │  - Run capability    │
-       │                       │  - Sign output       │
-       │                       │◄──────────────────────│
-       │                       │                       │
-       │  7. Return result     │                       │
-       │  + TEE receipt        │                       │
-       │◄──────────────────────│                       │
-       │                       │                       │
-       │  8. Verify receipt:   │                       │
-       │  - input_hash matches │                       │
-       │  - output_hash matches│                       │
-       │  - signature valid    │                       │
-       │                       │                       │
-       │  9. Close channel     │                       │
-       │──────────────────────►│                       │
-       │                       │                       │
-```
+The rest of this section describes the SDK checks for a provider that publishes an enclave key.
 
 ### Attestation Verification (Client-Side)
 
-The `TeeVerifier` in the Dart SDK performs three checks:
+The `TeeVerifier` in the Dart SDK refuses an attestation unless all of these hold:
 
-1. **Expiry**: Attestations have a TTL (default 300 seconds). Expired attestations are rejected.
-2. **Code hash**: The capability's code hash is compared against a trusted registry. Mismatches are flagged.
-3. **Platform signature**: The enclave's signature is verified against well-known platform public keys (AWS Nitro, Intel TDX, AMD SEV-SNP).
-
-```dart
-// From the SDK's TeeVerifier:
-bool verifyAttestation(TeeAttestation attestation, String capabilityId) {
-  if (attestation.isExpired) return false;
-  final expectedHash = _trustedCodeHashes[capabilityId];
-  if (expectedHash != null && attestation.codeHash != expectedHash) return false;
-  final enclaveKey = _enclavePublicKeyForPlatform(attestation.platform);
-  if (enclaveKey == null) return false;
-  return _signer.verify(enclaveKey, attestation.signature, attestation.canonical);
-}
-```
+1. **Expiry**: it is younger than its TTL (default 300 seconds).
+2. **Code hash**: it names the hash the app trusts for this capability. A capability without a trusted hash is refused.
+3. **Signature**: it verifies under the enclave public key the app was configured with (`enclavePublicKeys`). There is no
+   built-in key, so without one everything is refused.
 
 ### Receipt Verification (Client-Side)
 
-After invocation, the user can verify that the exact input they sent was processed and the exact output they received was produced inside the attested enclave:
-
-```dart
-bool verifyReceipt(TeeReceipt receipt, String expectedInput, String receivedOutput) {
-  final inputHash = sha256.convert(utf8.encode(expectedInput)).toString();
-  final outputHash = sha256.convert(utf8.encode(receivedOutput)).toString();
-  if (receipt.inputHash != inputHash) return false;
-  if (receipt.outputHash != outputHash) return false;
-  return true; // Plus signature verification against enclave key.
-}
-```
+`verifyTeeReceipt(receipt, input, output, attestation, capabilityId)` is true when that enclave signed a receipt for
+exactly this input, this output and this capability. The app ships no enclave key and no real code hash yet, so both
+checks refuse today.
 
 ---
 
@@ -290,7 +214,7 @@ Interview Prep Coach implements a "privacy by design" architecture:
 │  ┌─────────────────────────────────────────────────┐   │
 │  │           Local Processing (on-device)            │   │
 │  │  ┌────────────┐  ┌──────────────────────────┐   │   │
-│  │  │Practice    │  │ PII Stripper              │   │   │
+│  │  │Practice    │  │ PII Stripper (not used yet)│  │   │
 │  │  │Session     │  │ - Removes name/email/phone│   │   │
 │  │  │(answers    │  │ - Hashes company names    │   │   │
 │  │  │ stay here) │  │ - Reduces location to     │   │   │
@@ -299,10 +223,10 @@ Interview Prep Coach implements a "privacy by design" architecture:
 │  └──────────────────────────────┼──────────────────┘   │
 │                                 │                       │
 │  ┌──────────────────────────────▼──────────────────┐   │
-│  │     Encrypted & Signed Marketplace Request       │   │
-│  │  - Input encrypted for TEE (seller can't see)   │   │
+│  │     Signed Marketplace Request (over HTTPS)      │   │
+│  │  - Hub and seller can read the input            │   │
 │  │  - Payment signed with channel key              │   │
-│  │  - PII already stripped client-side              │   │
+│  │  - Company and role, no answers                  │   │
 │  └──────────────────────┬──────────────────────────┘   │
 └─────────────────────────┼──────────────────────────────┘
                           │
@@ -310,7 +234,7 @@ Interview Prep Coach implements a "privacy by design" architecture:
 │                    AI Market Hub                        │
 │  - Routes request to capability seller                 │
 │  - Deducts payment from channel                        │
-│  - Returns TEE receipt                                 │
+│  - Returns a signed receipt                            │
 └─────────────────────────────────────────────────────────┘
 ```
 
@@ -319,12 +243,12 @@ Interview Prep Coach implements a "privacy by design" architecture:
 - Wallet keys: Stored in `shared_preferences` (development) or OS keychain (production).
 - Practice answers: Stored in local SQLite database via `sqflite_common_ffi`.
 - Purchased question banks: Cached locally after purchase.
-- Trajectory submissions: Uploaded only after PII stripping and user confirmation.
+- Trajectory submissions: Planned. No screen sends one yet.
 
 ### Data in Transit
 
 - All marketplace communications go over HTTPS.
-- Capability inputs are encrypted for TEE execution (seller cannot read the input).
+- HTTPS ends at the hub: the hub and the seller can read a capability's input.
 - Payment channel signatures prevent replay attacks.
 
 ---

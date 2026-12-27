@@ -170,8 +170,8 @@ class _MainShellState extends State<MainShell> {
           'question placement, link density, tone markers) are '
           'anonymized and published to the marketplace for '
           'reply-rate analytics.\n\n'
-          'All AI Market Protocol calls use TEE-verified enclaves '
-          'so the rules you purchase are executed in trusted hardware.',
+          'The marketplace and the provider of a rule can read the metrics '
+          'you send for a check.',
         ),
         actions: [
           TextButton(

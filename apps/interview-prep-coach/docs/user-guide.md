@@ -11,10 +11,10 @@ This app implements **AI Market Protocol v2** via `aimarket_agent`:
 - **Wallet** — Ed25519-signed payments (dev key in local builds; OS keychain in production)
 - **Discovery** — Search hub capabilities by intent and category
 - **Channels** — Pre-funded USDT channels on Base for micro-payments per invoke
-- **Invoke + TEE** — Capability calls with optional attestation verification
+- **Invoke** — Capability calls paid from the channel; the hub signs a receipt for each one
 - **Settlement** — Channel close returns unused balance
 
-Discover question banks, open USDT channels, invoke with TEE verify, sell anonymized trajectories.
+Discover question banks, open USDT channels, pay per call.
 
 ## First launch
 

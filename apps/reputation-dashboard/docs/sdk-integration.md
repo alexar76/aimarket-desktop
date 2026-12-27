@@ -88,11 +88,7 @@ Future<void> submitReview({
       channelId: channel.id,
     );
 
-    if (result.teeVerified) {
-      print('Review submitted with TEE proof: ${result.proofHash}');
-    } else {
-      print('Review submitted (standard): ${result.output}');
-    }
+    print('Review submitted: ${result.output}');
   } finally {
     await agent.closeChannel(channel.id);
   }

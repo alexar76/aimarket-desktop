@@ -21,7 +21,7 @@
 │  transactions │ categories │ budgets │ tax_rules    │
 ├─────────────────────────────────────────────────────┤
 │  Privacy Layer                                       │
-│  Anonymizer │ zk-proof generator │ TEE verifier     │
+│  Anonymizer │ zk-proof generator                    │
 └─────────────────────────────────────────────────────┘
 ```
 
@@ -58,5 +58,5 @@
 
 - Wallet private key stored in OS keychain (macOS Keychain / Windows Credential Manager)
 - All marketplace calls signed with Ed25519
-- TEE attestation verified before accepting purchased rules
+- Purchased rules are the seller's own work: no capability runs in an enclave today, so check a rule against the tax authority's page
 - zk-proof generated locally before any data leaves device

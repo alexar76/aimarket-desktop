@@ -1,14 +1,15 @@
 /// Wraps the aimarket_agent SDK for interview-specific marketplace operations.
 ///
 /// Provides high-level methods for discovering interview capabilities,
-/// opening payment channels, invoking question banks, and verifying
-/// TEE attestations — all scoped to the interview preparation domain.
+/// opening payment channels, invoking question banks, and checking enclave
+/// attestations. No capability on the hubs sends one today.
 library;
 
 import 'dart:convert';
 
 import 'package:aimarket_agent/aimarket_agent.dart';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 /// Manages marketplace interactions for interview prep.
 ///
@@ -107,14 +108,13 @@ class MarketplaceService {
 
   /// Submit an anonymized interview trajectory to the marketplace.
   ///
-  /// This is the sell side: users can share "question -> answer -> offer/reject"
-  /// to earn credits. All PII is stripped client-side before submission.
+  /// This is the sell side: "question -> answer -> offer/reject". No screen calls it yet. A screen that does has to show
+  /// the user the text first: [stripPii] removes known fields and does not search free text for names.
   Future<InvokeResult> submitAnonymizedTrajectory({
     required Map<String, dynamic> trajectory,
     required String capabilityId,
   }) async {
-    // Strip PII before sending.
-    final sanitized = _stripPii(trajectory);
+    final sanitized = stripPii(trajectory);
     final channel = await ensureChannel();
     return _agent.invoke(
       capabilityId: capabilityId,
@@ -129,8 +129,10 @@ class MarketplaceService {
   }
 
   /// Verify TEE receipt after invocation.
-  bool verifyReceipt(TeeReceipt receipt, String input, String output) {
-    return _agent.verifyTeeReceipt(receipt, input, output);
+  bool verifyReceipt(TeeReceipt receipt, String input, String output,
+      TeeAttestation attestation, String capabilityId) {
+    return _agent.verifyTeeReceipt(
+        receipt, input, output, attestation, capabilityId);
   }
 
   /// Get the current channel balance.
@@ -158,9 +160,9 @@ class MarketplaceService {
     );
   }
 
-  /// Strip personally identifiable information from a trajectory before
-  /// submitting to the marketplace. Runs entirely on-device.
-  Map<String, dynamic> _stripPii(Map<String, dynamic> data) {
+  /// Removes the fields that name a person, and replaces the company and the place with a digest and a region.
+  @visibleForTesting
+  static Map<String, dynamic> stripPii(Map<String, dynamic> data) {
     final sanitized = Map<String, dynamic>.from(data);
     // Remove direct PII fields.
     sanitized.remove('candidate_name');
@@ -187,12 +189,12 @@ class MarketplaceService {
     return sanitized;
   }
 
-  String _hashField(String value) {
+  static String _hashField(String value) {
     final bytes = utf8.encode(value);
     return sha256.convert(bytes).toString().substring(0, 16);
   }
 
-  String _regionFromLocation(String location) {
+  static String _regionFromLocation(String location) {
     // Map specific locations to broad regions.
     const regionMap = {
       'San Francisco': 'US-West',

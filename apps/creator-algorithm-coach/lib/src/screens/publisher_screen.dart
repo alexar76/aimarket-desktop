@@ -13,14 +13,13 @@ class PublisherScreen extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         children: [
           Text(
-            'Sell Your Verified Performance Data',
+            'Sell Your Performance Data',
             style: theme.textTheme.titleLarge,
           ),
           const SizedBox(height: 8),
           Text(
-            'Creator metrics sell for \$0.10–\$0.50 per data point when '
-            'backed by TEE attestation. Algorithms change fast — your '
-            'real-time engagement data is the most valuable signal on the market.',
+            'Set a price per data point, for example \$0.10–\$0.50. '
+            'Buyers see the numbers as your own report.',
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 24),
@@ -63,8 +62,8 @@ class PublisherScreen extends StatelessWidget {
                   const SizedBox(height: 16),
                   FilledButton.icon(
                     onPressed: null, // requires marketplace connection
-                    icon: const Icon(Icons.verified),
-                    label: const Text('Submit with TEE Attestation'),
+                    icon: const Icon(Icons.upload),
+                    label: const Text('Submit metrics'),
                   ),
                 ],
               ),

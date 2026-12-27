@@ -342,7 +342,7 @@ When a candidate is scheduled for an interview, the TalentBridge platform:
 2. **Queries the AI Market** for relevant question banks.
 3. **Purchases 10 questions** from the best-rated capability (cost: $1.00-$2.00 per candidate).
 4. **Presents questions** in TalentBridge's branded practice interface.
-5. **Collects anonymized feedback** (candidate's self-assessment, not raw answers) and submits as market trajectory.
+5. **Collects the candidate's self-assessment** on the device. Selling it as a trajectory is planned, not built.
 
 ### Candidate Flow
 
@@ -376,7 +376,7 @@ TalentBridge Dashboard
 TalentBridge must be transparent about data handling:
 
 1. **Candidate answers are processed on-device** (via embedded Flutter web component or Electron app).
-2. **Only anonymized trajectories** are submitted to the marketplace.
+2. **No trajectory is sent.** Selling trajectories is planned, not built.
 3. **TalentBridge does not share** candidate names, contact info, or specific answer text.
 4. **Enterprise contract** specifies that candidate data is processed under TalentBridge's DPA.
 

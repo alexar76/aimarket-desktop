@@ -2,11 +2,11 @@
 
 ## English
 
-Freelancers read client contracts on their own computer before signing. For a few dollars you invoke jurisdiction-specific clause libraries instead of paying a lawyer hundreds for a simple MSA review.
+You get your contract without the names, amounts and dates, made on your own computer, and can ask anyone about a clause without showing who your client is and what you are paid. Paid checks by clause libraries on the hub are built in; nobody sells one yet.
 
 ## Русский
 
-Фрилансеры читают договор клиента на своём компьютере до подписи. За несколько долларов вызываете библиотеки пунктов под вашу юрисдикцию вместо сотен долларов юристу за простой договор.
+Вы получаете свой договор без имён, сумм и дат, сделанный на вашем компьютере, и можете спросить о пункте кого угодно, не показывая, кто ваш клиент и сколько вам платят. Платная проверка библиотекой пунктов на хабе встроена, но таких библиотек пока никто не продаёт.
 
 ---
 

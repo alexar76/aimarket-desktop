@@ -26,7 +26,7 @@ Future<TaxRules> refreshTaxRules(String jurisdiction, String year) async {
   // 2. Open channel (5 calls at ~$0.20 avg)
   final channel = await agent.openChannel(1.00);
 
-  // 3. Invoke — TEE-verified
+  // 3. Invoke. The hub and the seller can read the input.
   final result = await agent.invoke(
     capabilityId: plan.first.capability.id,
     input: {
@@ -39,16 +39,6 @@ Future<TaxRules> refreshTaxRules(String jurisdiction, String year) async {
 
   // 4. Settle
   await agent.closeChannel(channel.id);
-
-  // 5. Verify TEE receipt
-  if (result.teeReceipt != null) {
-    final verified = agent.verifyTeeReceipt(
-      result.teeReceipt!,
-      json.encode({'jurisdiction': jurisdiction, 'year': year}),
-      json.encode(result.output),
-    );
-    if (!verified) throw Exception('TEE verification failed');
-  }
 
   return TaxRules.fromJson(result.output ?? {});
 }

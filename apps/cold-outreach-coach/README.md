@@ -43,7 +43,7 @@ Spam filters change every week. No single SaaS can keep up. The Cold Outreach Co
 
 1. **Decentralized rule maintainers** — hundreds of specialists update SPF/DKIM/content heuristics weekly
 2. **Anonymized signal aggregation** — every user contributes structural metrics without exposing content
-3. **TEE-verified execution** — rules run in trusted execution environments; you get a cryptographic receipt
+3. **A signed receipt for each call** — the hub signs what was sent and what came back
 
 ### Privacy guarantee
 
@@ -91,7 +91,7 @@ Structural patterns ──→ anonymized → marketplace analytics
 ### Marketplace integration
 - Discover capabilities via AI Market Protocol v2
 - Pre-funded payment channels
-- TEE-verified capability execution
+- Hub-signed receipt for each call
 - Per-call pricing ($0.01-$0.50 typical)
 
 ---
@@ -212,7 +212,6 @@ final result = await agent.invoke(
 | Local database | SQLite via sqflite_common_ffi |
 | Marketplace protocol | AI Market Protocol v2 |
 | Payments | USDT on Base chain |
-| Enclave verification | AWS Nitro / Intel TDX |
 | Build system | Flutter + CMake (linux), Xcode (macos), VS (windows) |
 
 ---

@@ -7,7 +7,9 @@ import 'package:intl/intl.dart' as intl;
 
 import 'aicom_core_localizations_en.dart';
 import 'aicom_core_localizations_es.dart';
+import 'aicom_core_localizations_fr.dart';
 import 'aicom_core_localizations_ru.dart';
+import 'aicom_core_localizations_zh.dart';
 
 // ignore_for_file: type=lint
 
@@ -98,7 +100,9 @@ abstract class AicomCoreLocalizations {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
     Locale('es'),
-    Locale('ru')
+    Locale('fr'),
+    Locale('ru'),
+    Locale('zh')
   ];
 
   /// No description provided for @connectWallet.
@@ -234,7 +238,7 @@ class _AicomCoreLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'es', 'ru'].contains(locale.languageCode);
+      <String>['en', 'es', 'fr', 'ru', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AicomCoreLocalizationsDelegate old) => false;
@@ -247,8 +251,12 @@ AicomCoreLocalizations lookupAicomCoreLocalizations(Locale locale) {
       return AicomCoreLocalizationsEn();
     case 'es':
       return AicomCoreLocalizationsEs();
+    case 'fr':
+      return AicomCoreLocalizationsFr();
     case 'ru':
       return AicomCoreLocalizationsRu();
+    case 'zh':
+      return AicomCoreLocalizationsZh();
   }
 
   throw FlutterError(

@@ -66,22 +66,21 @@
 1. **Set up the app** with X/Twitter platform, "marketing" niche
 2. **Buy "Hook Conversion Benchmarks — X** capability (\$0.20/call)
 3. **Paste her own metrics** into the app — her posting times, engagement rates, hook structures
-4. **The app runs her data through a TEE-attested capability** (simulated in dev; real enclave in production) that:
+4. **The app sends her metrics to a benchmark capability** (its provider and the hub can read them) that:
    - Normalizes her metrics
    - Compares against marketplace benchmarks
-   - Returns verified hook conversion rates
-5. **Get attestation-verified results** (TEE simulation in current release):
+   - Returns hook conversion rates next to the benchmark
+5. **Get the comparison**:
    ```json
    {
      "hook_type": "pattern_interrupt",
      "conversion_rate": 0.72,
      "benchmark_avg": 0.54,
-     "sample_size": 340,
-     "tee_verified": true
+     "sample_size": 340
    }
    ```
-6. **Sell her anonymized metrics** back to the marketplace for \$0.12 per data point — other creators can buy her real-world hook data knowing it's TEE-proven
+6. **Sell her anonymized metrics** back to the marketplace for \$0.12 per data point — other creators buy it as her own report
 
 **Result**: Priya identifies "pattern interrupt" hooks as 33% above benchmark in the marketing niche within 24 hours. She rolls this structure across all 12 accounts. Weekly engagement increases 22%.
 
-**Why marketplace?** The two-sided marketplace means Priya isn't just consuming data — she's also earning from her real-world performance. The TEE attestation ensures buyers trust her data, which means higher prices and faster sales. A centralized SaaS can't offer this because it has no way to verify seller honesty.
+**Why marketplace?** The two-sided marketplace means Priya isn't just consuming data — she's also earning from her real-world performance. Buyers judge her by her record on the hub: nothing proves the numbers themselves.
