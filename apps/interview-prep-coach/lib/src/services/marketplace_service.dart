@@ -129,6 +129,9 @@ class MarketplaceService {
   }
 
   /// Verify TEE receipt after invocation.
+  ///
+  /// Matches `aimarket_agent` 0.5.0: hashes, attestation and capability id.
+  /// SDK 0.4.0 only took three arguments and ignored the signature.
   bool verifyReceipt(TeeReceipt receipt, String input, String output,
       TeeAttestation attestation, String capabilityId) {
     return _agent.verifyTeeReceipt(

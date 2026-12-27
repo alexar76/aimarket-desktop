@@ -28,6 +28,10 @@ jobs:
       - name: Fetch Dart SDK (path dependency)
         run: |
           git clone --depth 1 https://github.com/alexar76/aimarket-sdks.git /tmp/aimarket-sdks
+          # interview-prep-coach calls the 5-arg verifyTeeReceipt (SDK 0.5.0+).
+          # A --depth 1 clone that still has 0.4.0 fails analyze with
+          # "3 allowed, but 5 found".
+          grep -A2 'bool verifyTeeReceipt' /tmp/aimarket-sdks/dart/lib/src/agent.dart | grep -q attestation
           mkdir -p aimarket-sdks
           cp -R /tmp/aimarket-sdks/dart aimarket-sdks/dart
 
